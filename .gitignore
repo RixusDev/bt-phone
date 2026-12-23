@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+AppDir/
+*.AppImage
+appimagetool-x86_64.AppImage
+runtime-x86_64
