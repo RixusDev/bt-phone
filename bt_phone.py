@@ -6,6 +6,7 @@ e busca contatos + histórico de chamadas em memória via org.bluez.obex (PBAP)
 enquanto o celular está conectado — sem gravar dados pessoais no disco.
 """
 
+import json
 import os
 import quopri
 import re
@@ -421,8 +422,117 @@ def parse_call_history_vcards(vcf_text: str) -> list[dict]:
     return entries
 
 
+def _wait_obex_transfer(bus, transfer_path, initial_status: str) -> str:
+    t_obj = bus.get_object("org.bluez.obex", transfer_path)
+    t_props = dbus.Interface(t_obj, IFACE_PROPS)
+    status = initial_status
+    deadline = time.time() + 30
+    while status in ("queued", "active") and time.time() < deadline:
+        time.sleep(0.12)
+        try:
+            status = str(t_props.Get("org.bluez.obex.Transfer1", "Status"))
+        except Exception:
+            break
+    return status
+
+
+def fetch_pbap_sync(address: str) -> dict:
+    """Executa em subprocesso isolado (sem threads/Qt) para evitar deadlock no libdbus."""
+    bus = None
+    client = None
+    session_path = None
+    try:
+        bus = dbus.SessionBus()
+        obex_obj = bus.get_object("org.bluez.obex", "/org/bluez/obex")
+        client = dbus.Interface(obex_obj, "org.bluez.obex.Client1")
+        session_path = client.CreateSession(
+            dbus.String(address),
+            dbus.Dictionary({"Target": dbus.String("pbap")}, signature="sv"),
+            timeout=25,
+        )
+        pbap_obj = bus.get_object("org.bluez.obex", session_path)
+        pbap = dbus.Interface(pbap_obj, "org.bluez.obex.PhonebookAccess1")
+
+        contacts: list[dict] = []
+        history: list[dict] = []
+
+        with tempfile.TemporaryDirectory(prefix="bt-phone-pbap-") as tmpdir:
+            # 1) Contatos (pb)
+            pbap.Select(dbus.String("int"), dbus.String("pb"), timeout=15)
+            pb_file = os.path.join(tmpdir, "contacts.vcf")
+            tp, tprops = pbap.PullAll(
+                dbus.String(pb_file),
+                dbus.Dictionary(
+                    {
+                        "Format": dbus.String("vcard30"),
+                        "Fields": dbus.Array(["FN", "N", "TEL"], signature="s"),
+                    },
+                    signature="sv",
+                ),
+                timeout=30,
+            )
+            status = _wait_obex_transfer(
+                bus, tp, str(tprops.get("Status", "queued"))
+            )
+            if status == "error":
+                raise RuntimeError("Falha ao transferir contatos do celular.")
+            if os.path.exists(pb_file):
+                contacts = parse_vcards(
+                    Path(pb_file).read_text(encoding="utf-8", errors="replace")
+                )
+
+            # 2) Histórico combinado de chamadas (cch — últimas 50)
+            try:
+                pbap.Select(dbus.String("int"), dbus.String("cch"), timeout=15)
+                cch_file = os.path.join(tmpdir, "history.vcf")
+                tp2, tprops2 = pbap.PullAll(
+                    dbus.String(cch_file),
+                    dbus.Dictionary(
+                        {
+                            "Format": dbus.String("vcard30"),
+                            "MaxListCount": dbus.UInt16(50),
+                        },
+                        signature="sv",
+                    ),
+                    timeout=30,
+                )
+                status2 = _wait_obex_transfer(
+                    bus, tp2, str(tprops2.get("Status", "queued"))
+                )
+                if status2 != "error" and os.path.exists(cch_file):
+                    history = parse_call_history_vcards(
+                        Path(cch_file).read_text(encoding="utf-8", errors="replace")
+                    )
+            except Exception:
+                history = []
+
+        return {"ok": True, "contacts": contacts, "history": history}
+    except Exception as e:
+        msg = str(e)
+        if (
+            "Timed out" in msg
+            or "NoReply" in msg
+            or "Forbidden" in msg
+            or "NotAuthorized" in msg
+        ):
+            host_name = socket.gethostname() or "seu PC"
+            friendly = (
+                "Acesso aos contatos não autorizado no celular.\n"
+                f"No celular, abra Bluetooth → engrenagem de '{host_name}' → ative 'Acesso a contatos' e clique em Atualizar."
+            )
+        else:
+            friendly = f"Não foi possível carregar dados do celular: {msg}"
+        return {"ok": False, "error": friendly}
+    finally:
+        if client and session_path:
+            try:
+                client.RemoveSession(session_path)
+            except Exception:
+                pass
+
+
 class PhonebookLoaderThread(QThread):
-    """Baixa contatos (pb) e histórico de chamadas (cch) via Bluetooth PBAP só em memória."""
+    """Dispara o subprocesso --pbap-fetch sem tocar no libdbus a partir de uma thread."""
 
     finished_ok = pyqtSignal(str, list, list)  # (address, contacts, history)
     finished_err = pyqtSignal(str, str)  # (address, error_msg)
@@ -431,116 +541,36 @@ class PhonebookLoaderThread(QThread):
         super().__init__(parent)
         self.address = address
 
-    def _wait_transfer(self, bus, transfer_path, initial_status: str) -> str:
-        t_obj = bus.get_object("org.bluez.obex", transfer_path)
-        t_props = dbus.Interface(t_obj, IFACE_PROPS)
-        status = initial_status
-        deadline = time.time() + 30
-        while status in ("queued", "active") and time.time() < deadline:
-            time.sleep(0.12)
-            try:
-                status = str(t_props.Get("org.bluez.obex.Transfer1", "Status"))
-            except Exception:
-                break
-        return status
-
     def run(self) -> None:
-        bus = None
-        client = None
-        session_path = None
         try:
-            bus = dbus.SessionBus(private=True)
-            obex_obj = bus.get_object("org.bluez.obex", "/org/bluez/obex")
-            client = dbus.Interface(obex_obj, "org.bluez.obex.Client1")
-            session_path = client.CreateSession(
-                dbus.String(self.address),
-                dbus.Dictionary({"Target": dbus.String("pbap")}, signature="sv"),
-                timeout=25,
+            proc = subprocess.run(
+                [sys.executable, str(Path(__file__).resolve()), "--pbap-fetch", self.address],
+                capture_output=True,
+                text=True,
+                timeout=65,
             )
-            pbap_obj = bus.get_object("org.bluez.obex", session_path)
-            pbap = dbus.Interface(pbap_obj, "org.bluez.obex.PhonebookAccess1")
-
-            contacts: list[dict] = []
-            history: list[dict] = []
-
-            with tempfile.TemporaryDirectory(prefix="bt-phone-pbap-") as tmpdir:
-                # 1) Contatos (pb)
-                pbap.Select(dbus.String("int"), dbus.String("pb"), timeout=15)
-                pb_file = os.path.join(tmpdir, "contacts.vcf")
-                tp, tprops = pbap.PullAll(
-                    dbus.String(pb_file),
-                    dbus.Dictionary(
-                        {
-                            "Format": dbus.String("vcard30"),
-                            "Fields": dbus.Array(["FN", "N", "TEL"], signature="s"),
-                        },
-                        signature="sv",
-                    ),
-                    timeout=30,
-                )
-                status = self._wait_transfer(
-                    bus, tp, str(tprops.get("Status", "queued"))
-                )
-                if status == "error":
-                    raise RuntimeError("Falha ao transferir contatos do celular.")
-                if os.path.exists(pb_file):
-                    contacts = parse_vcards(
-                        Path(pb_file).read_text(encoding="utf-8", errors="replace")
-                    )
-
-                # 2) Histórico combinado de chamadas (cch — últimas 50)
-                try:
-                    pbap.Select(dbus.String("int"), dbus.String("cch"), timeout=15)
-                    cch_file = os.path.join(tmpdir, "history.vcf")
-                    tp2, tprops2 = pbap.PullAll(
-                        dbus.String(cch_file),
-                        dbus.Dictionary(
-                            {
-                                "Format": dbus.String("vcard30"),
-                                "MaxListCount": dbus.UInt16(50),
-                            },
-                            signature="sv",
-                        ),
-                        timeout=30,
-                    )
-                    status2 = self._wait_transfer(
-                        bus, tp2, str(tprops2.get("Status", "queued"))
-                    )
-                    if status2 != "error" and os.path.exists(cch_file):
-                        history = parse_call_history_vcards(
-                            Path(cch_file).read_text(encoding="utf-8", errors="replace")
-                        )
-                except Exception:
-                    history = []
-
-            self.finished_ok.emit(self.address, contacts, history)
-        except Exception as e:
-            msg = str(e)
-            if (
-                "Timed out" in msg
-                or "NoReply" in msg
-                or "Forbidden" in msg
-                or "NotAuthorized" in msg
-            ):
-                host_name = socket.gethostname() or "seu PC"
-                friendly = (
-                    "Acesso aos contatos não autorizado no celular.\n"
-                    f"No celular, abra Bluetooth → engrenagem de '{host_name}' → ative 'Acesso a contatos' e clique em Atualizar."
+            data = json.loads(proc.stdout.strip()) if proc.stdout.strip() else {}
+            if data.get("ok"):
+                self.finished_ok.emit(
+                    self.address,
+                    data.get("contacts", []),
+                    data.get("history", []),
                 )
             else:
-                friendly = f"Não foi possível carregar dados do celular: {msg}"
-            self.finished_err.emit(self.address, friendly)
-        finally:
-            if client and session_path:
-                try:
-                    client.RemoveSession(session_path)
-                except Exception:
-                    pass
-            if bus:
-                try:
-                    bus.close()
-                except Exception:
-                    pass
+                self.finished_err.emit(
+                    self.address,
+                    data.get("error") or "Não foi possível carregar dados do celular.",
+                )
+        except subprocess.TimeoutExpired:
+            self.finished_err.emit(
+                self.address,
+                "Tempo esgotado ao ler contatos do celular. Clique em Atualizar para tentar novamente.",
+            )
+        except Exception as e:
+            self.finished_err.emit(
+                self.address,
+                f"Não foi possível carregar dados do celular: {e}",
+            )
 
 
 def send_desktop_notification(title: str, body: str, urgency: int = 2) -> None:
@@ -1892,7 +1922,7 @@ class BTPhoneApp:
         )
 
     def show_dialer(self) -> None:
-        self.dialer.show()
+        self.dialer.showNormal()
         self.dialer.raise_()
         self.dialer.activateWindow()
 
@@ -1906,6 +1936,10 @@ class BTPhoneApp:
 
 
 def main() -> int:
+    if len(sys.argv) >= 3 and sys.argv[1] == "--pbap-fetch":
+        result = fetch_pbap_sync(sys.argv[2])
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
     minimized = "--minimized" in sys.argv or "--tray" in sys.argv
     return BTPhoneApp(start_minimized=minimized).run()
 
