@@ -1,56 +1,69 @@
 # BT Phone
 
-Aplicativo leve para Linux que permite **atender, recusar e fazer ligações telefônicas normais do seu celular diretamente pelo PC** via Bluetooth, usando o microfone e o áudio do computador.
+[🇺🇸 English](README.md) | [🇧🇷 Português (BR)](README.pt-BR.md)
 
-Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telephony` / Bluetooth HFP) e ao **BlueZ OBEX** (`org.bluez.obex` / Bluetooth PBAP) — sem precisar de `oFono`, sem root no celular e sem instalar nenhum app adicional no Android.
+A lightweight Linux desktop app to **answer, reject, and place regular cellular phone calls from your PC** over Bluetooth using your computer's microphone and speakers/headset.
 
-## Recursos
+It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluetooth HFP) and **BlueZ OBEX** (`org.bluez.obex` / Bluetooth PBAP) — no `oFono`, no Android root, and no companion app required on your phone.
 
-- **Sempre ativo na bandeja do sistema** (suporta `--minimized` para iniciar com o PC).
-- **Popup flutuante ao receber ligação** com nome/número do contato, botões **Atender / Recusar**, cronômetro, **Mudo** e teclado **DTMF**.
-- **Roteamento inteligente de áudio (`RejectSCO`):**
-  - Atendeu no **celular** → o áudio permanece no celular.
-  - Atendeu ou ligou pelo **PC** → o áudio vai automaticamente para o PC.
-  - Botão dinâmico durante a chamada para alternar **PC ↔ Celular** a qualquer momento.
-- **Discador completo** com teclado numérico e suporte a teclado físico.
-- **Contatos e Recentes 100% em memória:** busca contatos e últimas 50 chamadas direto do celular via Bluetooth PBAP e limpa tudo automaticamente ao desconectar (zero dados pessoais salvos em disco).
-- **Leve:** ~40 MB de RAM e ~0 MB de VRAM (interface em PyQt6 `QWidget`).
+---
 
-## Requisitos
+## Transparency & AI Disclosure
 
-- Linux com **PipeWire 1.4+**, **WirePlumber 0.5+** (com `org.pipewire.Telephony` ativo) e **BlueZ** (`obexd`) — funciona de fábrica no **CachyOS**, **Arch Linux**, **EndeavourOS** e distros modernas equivalentes.
-- Adaptador Bluetooth no PC.
-- Python 3 com `PyQt6` e `dbus-python`:
+- **Built with AI assistance:** This project (code, packaging script, and documentation) was created with the help of AI to solve a real day-to-day need on Linux and is shared publicly in the hope that it is useful to others.
+- **Easy to audit:** The entire application lives in a single readable Python file ([`bt_phone.py`](bt_phone.py)). There is no obfuscated code, no telemetry, and no network access at runtime.
+- **Privacy by design:** Contacts and call history are fetched directly from the connected phone over Bluetooth PBAP, kept **only in RAM**, and automatically cleared when the phone disconnects. Nothing is saved to disk.
+- **Provided "as is":** Released under the [MIT License](LICENSE) with no warranty. Tested primarily on **CachyOS / KDE Plasma (Wayland)** with **PipeWire 1.6** and Android (Samsung). Feedback, bug reports, and pull requests are welcome.
+
+---
+
+## Features
+
+- **System tray daemon:** Stays running quietly in the system tray (supports `--minimized` for autostart on login).
+- **Incoming call popup:** Always-on-top window with caller name/number, **Answer / Reject**, call timer, **Mute**, and **DTMF keypad**.
+- **Smart audio routing (`RejectSCO`):**
+  - Answer on your **phone** → call audio stays on the phone.
+  - Answer or dial from your **PC** → call audio routes automatically to the PC.
+  - Live toggle button during calls to switch audio **PC ↔ Phone** anytime.
+- **Simple dialer:** Numeric keypad with physical keyboard support.
+- **In-memory Contacts & Recents:** Loads contacts and the last 50 calls via Bluetooth PBAP; cleared immediately on disconnect.
+- **Lightweight:** ~40 MB RAM and ~0 MB VRAM (pure PyQt6 `QWidget`, no Electron/WebEngine).
+
+## Requirements
+
+- Linux with **PipeWire 1.4+**, **WirePlumber 0.5+** (with `org.pipewire.Telephony` enabled), and **BlueZ** (`obexd`) — works out of the box on **CachyOS**, **Arch Linux**, **EndeavourOS**, and other modern rolling distros.
+- Bluetooth adapter on the PC.
+- Python 3 with `PyQt6` and `dbus-python`:
   ```bash
   # Arch / CachyOS
   sudo pacman -S python-pyqt6 python-dbus fuse2
   ```
 
-## Como usar
+## Usage
 
-1. Baixe o `BT-Phone-x86_64.AppImage` na aba **Releases** (ou rode `python3 bt_phone.py`).
-2. Dê permissão de execução ao AppImage:
+1. Download `BT-Phone-x86_64.AppImage` from the [Releases](https://github.com/RixusDev/bt-phone/releases) page (or run `python3 bt_phone.py` directly from source).
+2. Make the AppImage executable and run it:
    ```bash
    chmod +x BT-Phone-x86_64.AppImage
    ./BT-Phone-x86_64.AppImage
    ```
-3. Pareie o seu celular no Bluetooth do PC.
-4. No celular, abra as configurações Bluetooth do seu PC e deixe:
-   - **Chamadas telefônicas:** ATIVADO
-   - **Acesso a contatos:** ATIVADO *(para abas Contatos e Recentes)*
-   - **Áudio de mídia:** DESATIVADO *(opcional, para continuar ouvindo vídeos e músicas no celular)*
+3. Pair your phone with your PC over Bluetooth.
+4. On your phone, open the Bluetooth settings for your PC and configure:
+   - **Phone calls:** ON
+   - **Contact sharing / access:** ON *(for the Contacts and Recents tabs)*
+   - **Media audio:** OFF *(optional, so videos/music keep playing on your phone)*
 
-### Iniciar automaticamente com o PC (KDE Plasma)
+### Autostart on login (KDE Plasma)
 
-Em **Configurações do Sistema → Inicialização automática**, adicione o `BT-Phone-x86_64.AppImage` com o argumento `--minimized`.
+Go to **System Settings → Autostart**, add `BT-Phone-x86_64.AppImage`, and pass `--minimized` as an argument to start directly in the system tray.
 
-## Como gerar o AppImage
+## Building the AppImage
 
 ```bash
 chmod +x build-appimage.sh
 ./build-appimage.sh
 ```
 
-## Licença
+## License
 
 [MIT](LICENSE)
