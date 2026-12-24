@@ -1,0 +1,54 @@
+name: Release AppImage
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run syntax check and unit tests
+        run: |
+          python3 -m py_compile bt_phone.py
+          python3 -m unittest discover -s tests -v
+
+      - name: Install SVG renderer for AppImage icon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+
+      - name: Build AppImage and SHA-256 checksum
+        run: |
+          chmod +x build-appimage.sh
+          ./build-appimage.sh
+          cat BT-Phone-x86_64.AppImage.sha256
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" BT-Phone-x86_64.AppImage BT-Phone-x86_64.AppImage.sha256 --clobber
+          else
+            gh release create "$TAG" \
+              BT-Phone-x86_64.AppImage \
+              BT-Phone-x86_64.AppImage.sha256 \
+              --title "BT Phone ${TAG}" \
+              --generate-notes
+          fi
