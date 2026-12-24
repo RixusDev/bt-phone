@@ -8,6 +8,18 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
 
 ---
 
+## Screenshots
+
+| Dialer | Contacts (in-memory) | Recents (in-memory) |
+| :---: | :---: | :---: |
+| ![Dialer](screenshots/dialer.png) | ![Contacts](screenshots/contacts.png) | ![Recents](screenshots/recents.png) |
+
+**Incoming & Active Call Popup (with live PC ↔ Phone audio toggle):**
+
+![Call Popup](screenshots/call-popup.png)
+
+---
+
 ## Transparency & AI Disclosure
 
 - **Built with AI assistance:** This project (code, packaging script, and documentation) was created with the help of AI to solve a real day-to-day need on Linux and is shared publicly in the hope that it is useful to others.
