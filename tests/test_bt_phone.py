@@ -184,5 +184,22 @@ class TestParseCallHistoryVcards(unittest.TestCase):
         self.assertEqual(entries[2]["time"], "07/12 20:11")
 
 
+class TestI18n(unittest.TestCase):
+    def test_pt_and_en_have_identical_keys(self):
+        pt_keys = set(bt_phone.TRANSLATIONS["pt"].keys())
+        en_keys = set(bt_phone.TRANSLATIONS["en"].keys())
+        self.assertEqual(pt_keys, en_keys)
+        for key in pt_keys:
+            self.assertTrue(bt_phone.TRANSLATIONS["pt"][key].strip(), f"Empty pt key: {key}")
+            self.assertTrue(bt_phone.TRANSLATIONS["en"][key].strip(), f"Empty en key: {key}")
+
+    def test_detect_language(self):
+        self.assertEqual(bt_phone.detect_language([], {"LANG": "pt_BR.UTF-8"}), "pt")
+        self.assertEqual(bt_phone.detect_language([], {"LANG": "en_US.UTF-8"}), "en")
+        self.assertEqual(bt_phone.detect_language([], {"LANG": "de_DE.UTF-8"}), "en")
+        self.assertEqual(bt_phone.detect_language(["--lang=en"], {"LANG": "pt_BR.UTF-8"}), "en")
+        self.assertEqual(bt_phone.detect_language(["--lang", "pt"], {"LANG": "en_US.UTF-8"}), "pt")
+
+
 if __name__ == "__main__":
     unittest.main()
