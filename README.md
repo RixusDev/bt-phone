@@ -41,6 +41,8 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
 - **In-memory Contacts & Recents:** Loads contacts and the last 50 calls via Bluetooth PBAP; cleared immediately on disconnect.
 - **Built-in GitHub updater:** Automatically checks GitHub Releases for new versions, verifies the **SHA-256 checksum**, and updates the AppImage in one click with a restart prompt.
 - **Bilingual UI (English & Portuguese):** Automatically follows your system locale (`pt_*` → Portuguese, all other locales → English), with a live language switcher in the system tray menu (or `--lang=en` / `--lang=pt`).
+- **Built-in Help & Diagnostics (`?` button):** Tests PipeWire Telephony, Bluetooth adapter/HFP, connected phone, BlueZ OBEX, Contacts access (PBAP), audio tools (`wpctl`/`pactl`), and optional KDE Connect, showing clear fix instructions if anything is missing.
+- **Optional KDE Connect integration:** Automatically enabled if KDE Connect is running (and toggleable anytime from the tray menu or tab). Displays phone battery status and quick actions for **SMS** (`kdeconnect-sms`), **Ring phone**, **Send file**, and **Ping**.
 - **Lightweight:** ~40 MB RAM and ~0 MB VRAM (pure PyQt6 `QWidget`, no Electron/WebEngine).
 
 ## Requirements
@@ -64,10 +66,14 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
    ./BT-Phone-x86_64.AppImage
    ```
 3. Pair your phone with your PC over Bluetooth.
-4. On your phone, open the Bluetooth settings for your PC and configure:
-   - **Phone calls:** ON
-   - **Contact sharing / access:** ON *(for the Contacts and Recents tabs)*
-   - **Media audio:** OFF *(optional, so videos/music keep playing on your phone)*
+4. Configure the Bluetooth permissions on your phone:
+   - **Android:** open **Settings → Bluetooth** → tap the **gear icon** next to your PC:
+     - **Phone calls:** **ON** *(required to answer and place calls)*
+     - **Contact sharing / access:** **ON** *(required for Contacts, Recents, and caller ID)*
+     - **Media audio:** **OFF** *(optional/recommended so videos and music keep playing on your phone)*
+   - **iPhone (iOS):** open **Settings → Bluetooth** → tap the **`(i)` icon** next to your PC:
+     - **Sync Contacts:** **ON** *(enable Recents and All Contacts; calls work automatically via standard HFP — community testing on iOS is welcome)*
+5. Click the **`?`** button in the top bar (or **Help & Diagnostics** in the tray menu) anytime to run a live system check and see step-by-step fixes if anything is misconfigured.
 
 ### Autostart on login (KDE Plasma)
 
