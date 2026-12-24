@@ -2,5 +2,6 @@ __pycache__/
 *.pyc
 AppDir/
 *.AppImage
+*.sha256
 appimagetool-x86_64.AppImage
 runtime-x86_64
