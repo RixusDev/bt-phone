@@ -6,6 +6,8 @@ e busca contatos + histórico de chamadas em memória via org.bluez.obex (PBAP)
 enquanto o celular está conectado — sem gravar dados pessoais no disco.
 """
 
+import hashlib
+import hmac
 import json
 import os
 import quopri
@@ -44,7 +46,7 @@ from PyQt6.QtWidgets import (
 )
 
 APP_NAME = "BT Phone"
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 GITHUB_REPO = "RixusDev/bt-phone"
 GITHUB_API_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 SERVER_NAME = "bt-phone-single-instance-v1"
@@ -297,10 +299,30 @@ def parse_version(tag: str) -> tuple[int, ...]:
     return tuple(int(n) for n in nums) if nums else (0,)
 
 
+def parse_sha256_text(text: str, expected_filename: str = "") -> str:
+    """Extrai um hash SHA-256 (64 hex) de um arquivo .sha256 ou SHA256SUMS."""
+    fallback = ""
+    for raw_line in (text or "").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        m = re.match(r"^([0-9a-fA-F]{64})(?:\s+\*?(.+))?$", line)
+        if not m:
+            continue
+        digest = m.group(1).lower()
+        fname = (m.group(2) or "").strip()
+        if expected_filename and fname:
+            if os.path.basename(fname) == os.path.basename(expected_filename):
+                return digest
+        if not fallback:
+            fallback = digest
+    return fallback
+
+
 class UpdateCheckerThread(QThread):
     """Verifica no GitHub se existe uma release mais recente que APP_VERSION."""
 
-    update_available = pyqtSignal(str, str, str)  # (tag_name, download_url, html_url)
+    update_available = pyqtSignal(str, str, str, str)  # (tag, download_url, sha256_url, html_url)
     up_to_date = pyqtSignal(str)
     check_failed = pyqtSignal(str)
 
@@ -324,12 +346,16 @@ class UpdateCheckerThread(QThread):
 
             if parse_version(tag) > parse_version(APP_VERSION):
                 download_url = ""
+                sha256_url = ""
                 for asset in data.get("assets") or []:
                     name = str(asset.get("name") or "")
-                    if name.lower().endswith(".appimage"):
-                        download_url = str(asset.get("browser_download_url") or "")
-                        break
-                self.update_available.emit(tag, download_url, html_url)
+                    low = name.lower()
+                    url = str(asset.get("browser_download_url") or "")
+                    if low.endswith(".appimage"):
+                        download_url = url
+                    elif low.endswith(".sha256") or "sha256" in low:
+                        sha256_url = url
+                self.update_available.emit(tag, download_url, sha256_url, html_url)
             else:
                 self.up_to_date.emit(APP_VERSION)
         except Exception as e:
@@ -337,34 +363,55 @@ class UpdateCheckerThread(QThread):
 
 
 class UpdateDownloaderThread(QThread):
-    """Baixa a nova versão do GitHub e substitui o AppImage (ou bt_phone.py) atomicamente."""
+    """Baixa a nova versão do GitHub, valida SHA-256 e substitui o AppImage atomicamente."""
 
     progress = pyqtSignal(int)
     finished_ok = pyqtSignal(str)  # tag_name
     finished_err = pyqtSignal(str)
 
-    def __init__(self, tag_name: str, download_url: str, parent=None):
+    def __init__(self, tag_name: str, download_url: str, sha256_url: str = "", parent=None):
         super().__init__(parent)
         self.tag_name = tag_name
         self.download_url = download_url
+        self.sha256_url = sha256_url
+
+    def _fetch_expected_sha256(self, expected_filename: str) -> str:
+        if not self.sha256_url:
+            return ""
+        req = urllib.request.Request(
+            self.sha256_url,
+            headers={"User-Agent": f"BT-Phone/{APP_VERSION}"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            txt = resp.read().decode("utf-8", errors="replace")
+        return parse_sha256_text(txt, expected_filename)
 
     def run(self) -> None:
         appimage_path = os.environ.get("APPIMAGE")
+        tmp_target = None
         try:
             if appimage_path and self.download_url:
                 target = Path(appimage_path).resolve()
                 url = self.download_url
                 expect_elf = True
+                expected_name = os.path.basename(url.split("?", 1)[0])
+                expected_sha = self._fetch_expected_sha256(expected_name)
+                if not expected_sha:
+                    raise RuntimeError(
+                        "Checksum SHA-256 não encontrado nesta release. Atualização cancelada por segurança."
+                    )
             else:
                 target = Path(__file__).resolve()
                 url = f"https://raw.githubusercontent.com/{GITHUB_REPO}/{self.tag_name}/bt_phone.py"
                 expect_elf = False
+                expected_sha = ""
 
             tmp_target = target.with_name(target.name + ".update.tmp")
             req = urllib.request.Request(
                 url,
                 headers={"User-Agent": f"BT-Phone/{APP_VERSION}"},
             )
+            hasher = hashlib.sha256()
             with urllib.request.urlopen(req, timeout=60) as resp:
                 total = int(resp.headers.get("Content-Length") or 0)
                 downloaded = 0
@@ -374,6 +421,7 @@ class UpdateDownloaderThread(QThread):
                         if not chunk:
                             break
                         out.write(chunk)
+                        hasher.update(chunk)
                         downloaded += len(chunk)
                         if total > 0:
                             self.progress.emit(min(99, int(downloaded * 100 / total)))
@@ -382,18 +430,27 @@ class UpdateDownloaderThread(QThread):
                 with open(tmp_target, "rb") as f:
                     magic = f.read(4)
                 if magic != b"\x7fELF":
-                    tmp_target.unlink(missing_ok=True)
                     raise RuntimeError("Arquivo baixado não é um AppImage válido.")
+                actual_sha = hasher.hexdigest().lower()
+                if not hmac.compare_digest(actual_sha, expected_sha):
+                    raise RuntimeError(
+                        "Verificação SHA-256 falhou! O arquivo baixado não confere com a release."
+                    )
             else:
                 if tmp_target.stat().st_size < 1000:
-                    tmp_target.unlink(missing_ok=True)
                     raise RuntimeError("Arquivo bt_phone.py baixado parece incompleto.")
 
             os.chmod(tmp_target, 0o755)
             os.replace(tmp_target, target)
+            tmp_target = None
             self.progress.emit(100)
             self.finished_ok.emit(self.tag_name)
         except Exception as e:
+            if tmp_target:
+                try:
+                    tmp_target.unlink(missing_ok=True)
+                except Exception:
+                    pass
             self.finished_err.emit(f"Falha ao atualizar: {e}")
 
 
@@ -2067,6 +2124,7 @@ class BTPhoneApp:
 
         self._latest_tag: str = ""
         self._latest_download_url: str = ""
+        self._latest_sha256_url: str = ""
         self._notified_tag: str = ""
         self._update_checker: UpdateCheckerThread | None = None
         self._update_downloader: UpdateDownloaderThread | None = None
@@ -2122,7 +2180,9 @@ class BTPhoneApp:
             return
         checker = UpdateCheckerThread(self.app)
         checker.update_available.connect(
-            lambda tag, dl_url, html_url: self._on_update_available(tag, dl_url, manual)
+            lambda tag, dl_url, sha_url, html_url: self._on_update_available(
+                tag, dl_url, sha_url, manual
+            )
         )
         if manual:
             checker.up_to_date.connect(
@@ -2136,9 +2196,12 @@ class BTPhoneApp:
         self._update_checker = checker
         checker.start()
 
-    def _on_update_available(self, tag: str, download_url: str, manual: bool) -> None:
+    def _on_update_available(
+        self, tag: str, download_url: str, sha256_url: str, manual: bool
+    ) -> None:
         self._latest_tag = tag
         self._latest_download_url = download_url
+        self._latest_sha256_url = sha256_url
         self.dialer.show_update_available(tag)
         if manual or self._notified_tag != tag:
             self._notified_tag = tag
@@ -2155,7 +2218,10 @@ class BTPhoneApp:
             return
         self.dialer.show_update_progress(0)
         dl = UpdateDownloaderThread(
-            self._latest_tag, self._latest_download_url, self.app
+            self._latest_tag,
+            self._latest_download_url,
+            self._latest_sha256_url,
+            self.app,
         )
         dl.progress.connect(self.dialer.show_update_progress)
         dl.finished_ok.connect(self._on_update_downloaded)
