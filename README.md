@@ -39,6 +39,7 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
   - Live toggle button during calls to switch audio **PC ↔ Phone** anytime.
 - **Simple dialer:** Numeric keypad with physical keyboard support.
 - **In-memory Contacts & Recents:** Loads contacts and the last 50 calls via Bluetooth PBAP; cleared immediately on disconnect.
+- **Built-in GitHub updater:** Automatically checks GitHub Releases for new versions and updates the AppImage in one click with a restart prompt.
 - **Lightweight:** ~40 MB RAM and ~0 MB VRAM (pure PyQt6 `QWidget`, no Electron/WebEngine).
 
 ## Requirements
@@ -68,6 +69,10 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
 ### Autostart on login (KDE Plasma)
 
 Go to **System Settings → Autostart**, add `BT-Phone-x86_64.AppImage`, and pass `--minimized` as an argument to start directly in the system tray.
+
+## Uninstall
+
+Since BT Phone runs as a standalone AppImage and stores no personal data on disk, simply delete the `BT-Phone-x86_64.AppImage` file (and remove it from **System Settings → Autostart** and your app menu if you added shortcuts).
 
 ## Building the AppImage
 
