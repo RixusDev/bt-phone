@@ -39,6 +39,7 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
   - Botão dinâmico durante a chamada para alternar **PC ↔ Celular** a qualquer momento.
 - **Discador completo** com teclado numérico e suporte a teclado físico.
 - **Contatos e Recentes 100% em memória:** busca contatos e últimas 50 chamadas direto do celular via Bluetooth PBAP e limpa tudo automaticamente ao desconectar.
+- **Atualizador integrado ao GitHub:** verifica automaticamente novas releases e permite atualizar o AppImage em 1 clique com aviso para reiniciar.
 - **Leve:** ~40 MB de RAM e ~0 MB de VRAM (interface em PyQt6 `QWidget`, sem Electron/WebEngine).
 
 ## Requisitos
@@ -68,6 +69,10 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
 ### Iniciar automaticamente com o PC (KDE Plasma)
 
 Em **Configurações do Sistema → Inicialização automática**, adicione o `BT-Phone-x86_64.AppImage` com o argumento `--minimized`.
+
+## Desinstalação
+
+Como o BT Phone roda como um AppImage portátil e não salva dados pessoais no disco, basta apagar o arquivo `BT-Phone-x86_64.AppImage` (e removê-lo de **Configurações do Sistema → Inicialização automática** e do menu de aplicativos, caso tenha criado atalhos).
 
 ## Como gerar o AppImage
 
