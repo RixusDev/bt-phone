@@ -39,7 +39,7 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
   - Live toggle button during calls to switch audio **PC ↔ Phone** anytime.
 - **Simple dialer:** Numeric keypad with physical keyboard support.
 - **In-memory Contacts & Recents:** Loads contacts and the last 50 calls via Bluetooth PBAP; cleared immediately on disconnect.
-- **Built-in GitHub updater:** Automatically checks GitHub Releases for new versions and updates the AppImage in one click with a restart prompt.
+- **Built-in GitHub updater:** Automatically checks GitHub Releases for new versions, verifies the **SHA-256 checksum**, and updates the AppImage in one click with a restart prompt.
 - **Lightweight:** ~40 MB RAM and ~0 MB VRAM (pure PyQt6 `QWidget`, no Electron/WebEngine).
 
 ## Requirements
