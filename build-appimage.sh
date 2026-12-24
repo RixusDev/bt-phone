@@ -37,13 +37,17 @@ Categories=Network;Telephony;
 StartupWMClass=bt-phone
 EOF
 
-QT_QPA_PLATFORM=offscreen python3 -c "
+if command -v rsvg-convert >/dev/null 2>&1; then
+  rsvg-convert -w 256 -h 256 icon.svg -o "$APPDIR/bt-phone.png"
+else
+  QT_QPA_PLATFORM=offscreen python3 -c "
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtGui import QIcon
 app = QApplication([])
 pm = QIcon('icon.svg').pixmap(256, 256)
 pm.save('AppDir/bt-phone.png', 'PNG')
 "
+fi
 
 if [ ! -f "$APPIMAGETOOL" ]; then
   curl -fL -o "$APPIMAGETOOL" \
@@ -58,4 +62,6 @@ fi
 
 ARCH=x86_64 "$APPIMAGETOOL" --appimage-extract-and-run --runtime-file "$RUNTIME" "$APPDIR" "$OUTPUT"
 chmod +x "$OUTPUT"
+sha256sum "$(basename "$OUTPUT")" > "${OUTPUT}.sha256"
 echo "AppImage gerado em: $OUTPUT"
+echo "Checksum SHA-256 gerado em: ${OUTPUT}.sha256"
