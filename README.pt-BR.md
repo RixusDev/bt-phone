@@ -41,6 +41,8 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
 - **Contatos e Recentes 100% em memória:** busca contatos e últimas 50 chamadas direto do celular via Bluetooth PBAP e limpa tudo automaticamente ao desconectar.
 - **Atualizador integrado ao GitHub:** verifica automaticamente novas releases, valida o **checksum SHA-256** e permite atualizar o AppImage em 1 clique com aviso para reiniciar.
 - **Interface bilíngue (Português e Inglês):** detecta automaticamente o idioma do sistema (`pt_*` → Português, demais idiomas → Inglês), com opção de trocar ao vivo pelo menu da bandeja (ou `--lang=en` / `--lang=pt`).
+- **Ajuda e Diagnóstico integrados (botão `?`):** testa automaticamente PipeWire Telephony, adaptador Bluetooth/HFP, celular conectado, BlueZ OBEX, permissão de Contatos (PBAP), controles de áudio (`wpctl`/`pactl`) e o KDE Connect opcional, mostrando exatamente como resolver qualquer problema.
+- **Integração opcional com KDE Connect:** ativada automaticamente se o KDE Connect estiver rodando (e pode ser ligada/desligada a qualquer momento pela bandeja ou pela própria aba). Mostra a bateria do celular e atalhos rápidos para **SMS** (`kdeconnect-sms`), **Tocar celular**, **Enviar arquivo** e **Ping**.
 - **Leve:** ~40 MB de RAM e ~0 MB de VRAM (interface em PyQt6 `QWidget`, sem Electron/WebEngine).
 
 ## Requisitos
@@ -64,10 +66,14 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
    ./BT-Phone-x86_64.AppImage
    ```
 3. Pareie o seu celular no Bluetooth do PC.
-4. No celular, abra as configurações Bluetooth do seu PC e deixe:
-   - **Chamadas telefônicas:** ATIVADO
-   - **Acesso a contatos:** ATIVADO *(para abas Contatos e Recentes)*
-   - **Áudio de mídia:** DESATIVADO *(opcional, para continuar ouvindo vídeos e músicas no celular)*
+4. Configure as permissões Bluetooth no seu celular:
+   - **Android:** abra **Configurações → Bluetooth** → toque na **engrenagem** ao lado do nome do seu PC:
+     - **Chamadas telefônicas:** **ATIVADO** *(obrigatório para atender e discar)*
+     - **Acesso a contatos:** **ATIVADO** *(necessário para Contatos, Recentes e identificador de chamadas)*
+     - **Áudio de mídia:** **DESATIVADO** *(opcional/recomendado para continuar ouvindo vídeos e músicas no celular)*
+   - **iPhone (iOS):** abra **Ajustes → Bluetooth** → toque no ícone **`(i)`** ao lado do nome do seu PC:
+     - **Sincronizar Contatos:** **ATIVADO** *(marque Recentes e Todos os Contatos; ligações já funcionam automaticamente via HFP padrão — testes em iOS são bem-vindos)*
+5. Clique no botão **`?`** no topo do app (ou em **Ajuda e Diagnóstico** no menu da bandeja) a qualquer momento para rodar um diagnóstico ao vivo e ver como corrigir qualquer pendência.
 
 ### Iniciar automaticamente com o PC (KDE Plasma)
 
