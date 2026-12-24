@@ -11,7 +11,7 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
 ## Transparência e Aviso sobre IA
 
 - **Feito com auxílio de IA:** Este projeto (código, script de empacotamento e documentação) foi criado com ajuda de inteligência artificial para resolver uma necessidade real do dia a dia no Linux e está sendo compartilhado abertamente na esperança de ajudar outras pessoas.
-- **Fácil de auditar:** Todo o aplicativo está em um único arquivo Python legível ([`bt_phone.py`](bt_phone.py)). Não há código ofuscado, nem telemetria, nem conexões com a internet em tempo de execução.
+- **Fácil de auditar:** Todo o aplicativo está em um único arquivo Python legível ([`bt_phone.py`](bt_phone.py)). Não há código ofuscado nem telemetria. O único acesso à internet é uma consulta pública às Releases do GitHub (`api.github.com/repos/RixusDev/bt-phone/releases/latest`) para avisar e permitir atualizar em 1 clique.
 - **Privacidade por padrão:** Contatos e histórico de chamadas são lidos direto do celular via Bluetooth PBAP, mantidos **apenas em memória RAM** e limpos automaticamente assim que o celular desconecta. Nada é gravado no disco.
 - **Fornecido "como está":** Distribuído sob a [Licença MIT](LICENSE), sem garantias. Testado principalmente no **CachyOS / KDE Plasma (Wayland)** com **PipeWire 1.6** e Android (Samsung). Sugestões, relatos de bugs e contribuições são muito bem-vindos.
 
