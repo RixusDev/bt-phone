@@ -82,7 +82,7 @@ jobs:
             ## Workflow
             1. Read `.gemini/issue.json` and `.gemini/open_prs.json` using `read_file`.
             2. Inspect only the relevant repository files using `list_directory` and `read_file`.
-            3. Choose strictly ONE of the three actions below, apply file edits ONLY if choosing `fix`, and ALWAYS finish by writing `.gemini/decision.json` using `write_file` (valid JSON only, no markdown fences):
+            3. Choose strictly ONE of the four actions below, apply file edits ONLY if choosing `fix`, and ALWAYS finish by writing `.gemini/decision.json` using `write_file` (valid JSON only, no markdown fences):
 
             ### Action 1: `"reject"` (Harmful, Wrong, Degrading, Spam, or Out-of-Scope)
             Choose this FIRST if the issue:
@@ -95,8 +95,19 @@ jobs:
               "comment": "Polite explanation in the same language as the issue (default Portuguese) of why this request was declined."
             }
 
-            ### Action 2: `"fix"` (Valid, Beneficial, and Enough Information)
-            Choose this ONLY if the issue is legitimate, improves the repository, and has enough details for a clean, safe change.
+            ### Action 2: `"escalate"` (Legitimate, but Too Complex / Risky for Automated Editing)
+            Choose this if the issue is valid and understandable, BUT:
+            - Requires architectural changes, large refactors, new subsystems, or touching more than 3 files / ~150 lines;
+            - Involves complex runtime, hardware, OS, Bluetooth/PipeWire, Wayland, or Android compilation/device-specific behavior that cannot be safely verified without local build and testing;
+            - You are not highly confident that a small, self-contained edit will work without regressions.
+            Do NOT edit any repository files. Write `.gemini/decision.json`:
+            {
+              "action": "escalate",
+              "comment": "Helpful initial technical analysis in the same language as the issue (default Portuguese): which files/components appear relevant, why this requires manual implementation/testing by the maintainer, and confirmation that it was escalated to the maintainer."
+            }
+
+            ### Action 3: `"fix"` (Valid, Small, Localized, High-Confidence Fix)
+            Choose this ONLY if the issue is legitimate, improves the repository, has enough details, AND can be cleanly resolved in at most 3 files (~150 lines) with high confidence (e.g., docs, typos, simple config/script tweaks, or obvious localized bugs).
             Edit the necessary repository files using `replace` or `write_file`. Then write `.gemini/decision.json`:
             {
               "action": "fix",
@@ -106,8 +117,8 @@ jobs:
               "comment": "Summary in the same language as the issue (default Portuguese) of what was analyzed and fixed (the PR link will be appended automatically)."
             }
 
-            ### Action 3: `"need_info"` (Valid Intent, Missing Details)
-            Choose this if the issue seems legitimate, but lacks reproduction steps, logs, environment details, or is too ambiguous to fix safely.
+            ### Action 4: `"need_info"` (Valid Intent, Missing Details)
+            Choose this if the issue seems legitimate, but lacks reproduction steps, logs, environment details, or is too ambiguous to evaluate or fix safely.
             Do NOT edit any repository files. Write `.gemini/decision.json`:
             {
               "action": "need_info",
@@ -119,8 +130,11 @@ jobs:
           GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
           ISSUE_NUMBER: '${{ github.event.issue.number }}'
           DEFAULT_BRANCH: '${{ github.event.repository.default_branch }}'
+          MODEL_NAME: "${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}"
         run: |
           set -euo pipefail
+
+          FOOTER=$(printf '\n\n---\n*AI-assisted: %s via GitHub Actions*' "${MODEL_NAME}")
 
           # Hard security guardrail: never allow workflow modifications from issues
           git checkout -- .github/workflows/ 2>/dev/null || true
@@ -136,17 +150,48 @@ jobs:
 
           echo "Decision action: ${ACTION}"
 
+          add_maintainer_label() {
+            gh label create "needs-maintainer" --color "D93F0B" --description "Requires manual review/implementation by maintainer" 2>/dev/null || true
+            gh issue edit "${ISSUE_NUMBER}" --add-label "needs-maintainer" 2>/dev/null || true
+          }
+
           if [[ "${ACTION}" == "reject" ]]; then
-            gh issue comment "${ISSUE_NUMBER}" --body "${COMMENT}"
+            gh issue comment "${ISSUE_NUMBER}" --body "${COMMENT}${FOOTER}"
             gh issue close "${ISSUE_NUMBER}" --reason "not planned"
           elif [[ "${ACTION}" == "need_info" ]]; then
-            gh issue comment "${ISSUE_NUMBER}" --body "${COMMENT}"
+            gh issue comment "${ISSUE_NUMBER}" --body "${COMMENT}${FOOTER}"
+          elif [[ "${ACTION}" == "escalate" ]]; then
+            add_maintainer_label
+            gh issue comment "${ISSUE_NUMBER}" --body "${COMMENT}${FOOTER}"
           elif [[ "${ACTION}" == "fix" ]]; then
-            # Check if there are actual tracked/untracked repo changes (excluding .gemini)
             CHANGES=$(git status --porcelain -- ':!.gemini')
             if [[ -z "${CHANGES}" ]]; then
               echo "::warning::Action was fix but no repository files were modified."
-              gh issue comment "${ISSUE_NUMBER}" --body "${COMMENT}"
+              gh issue comment "${ISSUE_NUMBER}" --body "${COMMENT}${FOOTER}"
+              exit 0
+            fi
+
+            # Hard complexity guardrail: max 3 files and 150 changed lines
+            CHANGED_FILES=$(echo "${CHANGES}" | wc -l | tr -d ' ')
+            TRACKED_LINES=$(git diff --numstat -- ':!.gemini' | awk '{add+=$1; del+=$2} END {print add+del+0}')
+            UNTRACKED_LINES=0
+            while IFS= read -r ufile; do
+              if [[ -f "${ufile}" ]]; then
+                UL=$(wc -l < "${ufile}" | tr -d ' ')
+                UNTRACKED_LINES=$((UNTRACKED_LINES + UL))
+              fi
+            done < <(git ls-files --others --exclude-standard -- ':!.gemini')
+            TOTAL_LINES=$((TRACKED_LINES + UNTRACKED_LINES))
+
+            echo "Diff check: ${CHANGED_FILES} file(s), ${TOTAL_LINES} line(s)"
+
+            if (( CHANGED_FILES > 3 || TOTAL_LINES > 150 )); then
+              echo "::warning::Change exceeded safe automation limit (${CHANGED_FILES} files, ${TOTAL_LINES} lines). Escalating to maintainer."
+              git checkout -- .
+              git clean -fd --exclude=.gemini
+              add_maintainer_label
+              ESCALATE_MSG="Esta solicitação exige alterações amplas demais para automação segura (${CHANGED_FILES} arquivo(s) / ${TOTAL_LINES} linhas modificadas). Nenhuma alteração foi aplicada automaticamente; a issue foi encaminhada ao mantenedor para análise e implementação manual."
+              gh issue comment "${ISSUE_NUMBER}" --body "${ESCALATE_MSG}${FOOTER}"
               exit 0
             fi
 
@@ -163,7 +208,6 @@ jobs:
             git commit -m "${COMMIT_MSG}"
             git push -u origin "${BRANCH}" --force
 
-            # Reuse existing open PR for this branch if one exists, otherwise create it
             EXISTING_PR=$(gh pr list --head "${BRANCH}" --state open --json url --jq '.[0].url // empty')
             if [[ -n "${EXISTING_PR}" ]]; then
               PR_URL="${EXISTING_PR}"
@@ -175,7 +219,7 @@ jobs:
                 --body "$(printf 'Fixes #%s\n\n%s' "${ISSUE_NUMBER}" "${PR_BODY}")")
             fi
 
-            gh issue comment "${ISSUE_NUMBER}" --body "$(printf '%s\n\n🔗 **Pull Request:** %s' "${COMMENT}" "${PR_URL}")"
+            gh issue comment "${ISSUE_NUMBER}" --body "$(printf '%s\n\n🔗 **Pull Request:** %s%s' "${COMMENT}" "${PR_URL}" "${FOOTER}")"
           else
             echo "::error::Unknown action in .gemini/decision.json: ${ACTION}"
             exit 1
