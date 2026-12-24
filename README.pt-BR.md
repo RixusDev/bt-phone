@@ -8,6 +8,18 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
 
 ---
 
+## Telas do aplicativo
+
+| Discador | Contatos (em memória) | Recentes (em memória) |
+| :---: | :---: | :---: |
+| ![Discador](screenshots/dialer.png) | ![Contatos](screenshots/contacts.png) | ![Recentes](screenshots/recents.png) |
+
+**Popup de chamada recebida e ativa (com troca rápida de áudio PC ↔ Celular):**
+
+![Popup de chamada](screenshots/call-popup.png)
+
+---
+
 ## Transparência e Aviso sobre IA
 
 - **Feito com auxílio de IA:** Este projeto (código, script de empacotamento e documentação) foi criado com ajuda de inteligência artificial para resolver uma necessidade real do dia a dia no Linux e está sendo compartilhado abertamente na esperança de ajudar outras pessoas.
