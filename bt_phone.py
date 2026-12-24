@@ -46,7 +46,7 @@ from PyQt6.QtWidgets import (
 )
 
 APP_NAME = "BT Phone"
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.3.0"
 GITHUB_REPO = "RixusDev/bt-phone"
 GITHUB_API_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 SERVER_NAME = "bt-phone-single-instance-v1"
@@ -57,6 +57,229 @@ IFACE_PROPS = "org.freedesktop.DBus.Properties"
 IFACE_AG = "org.pipewire.Telephony.AudioGateway1"
 IFACE_AG_TRANSPORT = "org.pipewire.Telephony.AudioGatewayTransport1"
 IFACE_CALL = "org.pipewire.Telephony.Call1"
+
+TRANSLATIONS: dict[str, dict[str, str]] = {
+    "pt": {
+        "bt_phone_default": "Celular Bluetooth",
+        "your_pc": "seu PC",
+        "pbap_denied": (
+            "Acesso aos contatos não autorizado no celular.\n"
+            "No celular, abra Bluetooth → engrenagem de '{host}' → ative 'Acesso a contatos' e clique em Atualizar."
+        ),
+        "pbap_transfer_fail": "Falha ao transferir contatos do celular.",
+        "pbap_load_err": "Não foi possível carregar dados do celular: {err}",
+        "pbap_timeout": "Tempo esgotado ao ler contatos do celular. Clique em Atualizar para tentar novamente.",
+        "contacts_disconnected": "Conecte um celular para ver os contatos.",
+        "history_disconnected": "Conecte um celular para ver o histórico de chamadas.",
+        "contacts_loading": "Carregando contatos do celular...",
+        "history_loading": "Carregando histórico do celular...",
+        "contacts_loaded": "{count} contato(s) em memória",
+        "contacts_empty": "Nenhum contato encontrado no celular.",
+        "history_loaded": "{count} chamada(s) recente(s) do celular em memória",
+        "history_empty": "Nenhuma chamada recente encontrada no celular.",
+        "err_no_phone": "Nenhum celular conectado via Bluetooth (perfil Chamadas/HFP).",
+        "err_dial": "Erro ao discar: {err}",
+        "err_answer": "Erro ao atender: {err}",
+        "err_hangup": "Erro ao desligar: {err}",
+        "err_sha_missing": "Checksum SHA-256 não encontrado nesta release. Atualização cancelada por segurança.",
+        "err_not_elf": "Arquivo baixado não é um AppImage válido.",
+        "err_sha_mismatch": "Verificação SHA-256 falhou! O arquivo baixado não confere com a release.",
+        "err_py_incomplete": "Arquivo bt_phone.py baixado parece incompleto.",
+        "err_update_failed": "Falha ao atualizar: {err}",
+        "err_check_updates": "Erro ao verificar atualizações: {err}",
+        "call_window_title": "{app} — Chamada",
+        "call_incoming_title": "Chamada recebida",
+        "call_unknown": "Desconhecido",
+        "call_hidden_number": "Número oculto",
+        "btn_answer": "Atender",
+        "btn_reject": "Recusar",
+        "btn_mute": "Mudo",
+        "btn_muted": "Mutado",
+        "btn_keypad": "Teclado",
+        "btn_hangup": "Desligar",
+        "btn_pull_pc": "🖥️  Puxar áudio pro PC",
+        "btn_send_phone": "📱  Passar áudio pro celular",
+        "audio_pc": "🔊 Áudio atual: PC",
+        "audio_phone": "📱 Áudio atual: Celular",
+        "state_incoming": "📞 Chamada recebida...",
+        "state_dialing": "Discando...",
+        "state_alerting": "Chamando...",
+        "state_active_timer": "🟢 Em ligação • {mins:02d}:{rem:02d}",
+        "state_active": "🟢 Em ligação",
+        "state_other": "Estado: {state}",
+        "status_waiting": "Aguardando celular Bluetooth...",
+        "status_connected": "Conectado: {name}",
+        "status_connect_prompt": "Conecte o celular no Bluetooth",
+        "btn_bluetooth": "Bluetooth",
+        "btn_update": "Atualizar",
+        "btn_restart": "Reiniciar",
+        "update_available_banner": "Nova versão disponível: {tag}",
+        "update_downloading": "Baixando atualização... {pct}%",
+        "update_done_banner": "Atualizado para {tag}! Reinicie o app para aplicar.",
+        "tab_dialer": "Discador",
+        "tab_contacts": "Contatos",
+        "tab_recents": "Recentes",
+        "placeholder_number": "Digite o número...",
+        "tooltip_backspace": "Apagar",
+        "btn_plus_ddi": "+ (DDI)",
+        "btn_clear": "Limpar",
+        "btn_call": "📞  Ligar",
+        "placeholder_search": "Buscar contato ou número...",
+        "btn_refresh": "Atualizar",
+        "btn_call_contact": "📞  Ligar para contato selecionado",
+        "btn_call_history": "📞  Retornar ligação selecionada",
+        "no_search_match": "Nenhum contato encontrado para a busca.",
+        "missed_label": "✕ Perdida",
+        "footer_tray": "v{ver} • Fica ativo na bandeja do sistema ao fechar",
+        "tray_waiting": "{app} — Aguardando celular Bluetooth",
+        "tray_connected": "{app} — Conectado: {name}",
+        "tray_disconnected": "{app} — Nenhum celular Bluetooth conectado",
+        "tray_open": "Abrir Discador",
+        "tray_bt_settings": "Configurações Bluetooth",
+        "tray_refresh_conn": "Atualizar conexão",
+        "tray_check_updates": "Verificar atualizações",
+        "tray_language": "Idioma / Language",
+        "tray_quit": "Sair",
+        "notif_up_to_date": "Você já está na versão mais recente (v{ver}).",
+        "notif_update_title": "{app} — Atualização disponível",
+        "notif_update_body": "A versão {tag} está disponível no GitHub. Abra o BT Phone para atualizar.",
+        "notif_updated_title": "{app} atualizado para {tag}",
+        "notif_updated_body": "Reinicie o BT Phone para aplicar a atualização.",
+        "notif_incoming_title": "Chamada recebida",
+        "notif_incoming_body": "{caller} está ligando para o seu celular.",
+        "unknown_number": "Número desconhecido",
+    },
+    "en": {
+        "bt_phone_default": "Bluetooth Phone",
+        "your_pc": "your PC",
+        "pbap_denied": (
+            "Contacts access not authorized on your phone.\n"
+            "On your phone, open Bluetooth → gear icon next to '{host}' → enable 'Contact sharing/access' and click Refresh."
+        ),
+        "pbap_transfer_fail": "Failed to transfer contacts from phone.",
+        "pbap_load_err": "Could not load phone data: {err}",
+        "pbap_timeout": "Timed out reading contacts from phone. Click Refresh to try again.",
+        "contacts_disconnected": "Connect a phone to view contacts.",
+        "history_disconnected": "Connect a phone to view call history.",
+        "contacts_loading": "Loading contacts from phone...",
+        "history_loading": "Loading call history from phone...",
+        "contacts_loaded": "{count} contact(s) in memory",
+        "contacts_empty": "No contacts found on phone.",
+        "history_loaded": "{count} recent call(s) from phone in memory",
+        "history_empty": "No recent calls found on phone.",
+        "err_no_phone": "No phone connected via Bluetooth (HFP/Calls profile).",
+        "err_dial": "Failed to dial: {err}",
+        "err_answer": "Failed to answer: {err}",
+        "err_hangup": "Failed to hang up: {err}",
+        "err_sha_missing": "SHA-256 checksum not found in this release. Update cancelled for safety.",
+        "err_not_elf": "Downloaded file is not a valid AppImage.",
+        "err_sha_mismatch": "SHA-256 verification failed! Downloaded file does not match release checksum.",
+        "err_py_incomplete": "Downloaded bt_phone.py appears incomplete.",
+        "err_update_failed": "Update failed: {err}",
+        "err_check_updates": "Failed to check for updates: {err}",
+        "call_window_title": "{app} — Call",
+        "call_incoming_title": "Incoming call",
+        "call_unknown": "Unknown",
+        "call_hidden_number": "Hidden number",
+        "btn_answer": "Answer",
+        "btn_reject": "Reject",
+        "btn_mute": "Mute",
+        "btn_muted": "Muted",
+        "btn_keypad": "Keypad",
+        "btn_hangup": "Hang up",
+        "btn_pull_pc": "🖥️  Pull audio to PC",
+        "btn_send_phone": "📱  Switch audio to phone",
+        "audio_pc": "🔊 Audio: PC",
+        "audio_phone": "📱 Audio: Phone",
+        "state_incoming": "📞 Incoming call...",
+        "state_dialing": "Dialing...",
+        "state_alerting": "Ringing...",
+        "state_active_timer": "🟢 In call • {mins:02d}:{rem:02d}",
+        "state_active": "🟢 In call",
+        "state_other": "State: {state}",
+        "status_waiting": "Waiting for Bluetooth phone...",
+        "status_connected": "Connected: {name}",
+        "status_connect_prompt": "Connect your phone via Bluetooth",
+        "btn_bluetooth": "Bluetooth",
+        "btn_update": "Update",
+        "btn_restart": "Restart",
+        "update_available_banner": "New version available: {tag}",
+        "update_downloading": "Downloading update... {pct}%",
+        "update_done_banner": "Updated to {tag}! Restart the app to apply.",
+        "tab_dialer": "Dialer",
+        "tab_contacts": "Contacts",
+        "tab_recents": "Recents",
+        "placeholder_number": "Enter number...",
+        "tooltip_backspace": "Backspace",
+        "btn_plus_ddi": "+ (Code)",
+        "btn_clear": "Clear",
+        "btn_call": "📞  Call",
+        "placeholder_search": "Search contact or number...",
+        "btn_refresh": "Refresh",
+        "btn_call_contact": "📞  Call selected contact",
+        "btn_call_history": "📞  Call back selected entry",
+        "no_search_match": "No contacts match your search.",
+        "missed_label": "✕ Missed",
+        "footer_tray": "v{ver} • Stays active in system tray when closed",
+        "tray_waiting": "{app} — Waiting for Bluetooth phone",
+        "tray_connected": "{app} — Connected: {name}",
+        "tray_disconnected": "{app} — No Bluetooth phone connected",
+        "tray_open": "Open Dialer",
+        "tray_bt_settings": "Bluetooth Settings",
+        "tray_refresh_conn": "Refresh connection",
+        "tray_check_updates": "Check for updates",
+        "tray_language": "Language / Idioma",
+        "tray_quit": "Quit",
+        "notif_up_to_date": "You are already on the latest version (v{ver}).",
+        "notif_update_title": "{app} — Update available",
+        "notif_update_body": "Version {tag} is available on GitHub. Open BT Phone to update.",
+        "notif_updated_title": "{app} updated to {tag}",
+        "notif_updated_body": "Restart BT Phone to apply the update.",
+        "notif_incoming_title": "Incoming call",
+        "notif_incoming_body": "{caller} is calling your phone.",
+        "unknown_number": "Unknown number",
+    },
+}
+
+
+def detect_language(argv: list[str] | None = None, env: dict[str, str] | None = None) -> str:
+    """Detecta idioma por CLI (--lang=en/pt) ou locale do sistema (pt* -> pt, resto -> en)."""
+    args = sys.argv[1:] if argv is None else argv
+    for i, arg in enumerate(args):
+        if arg.startswith("--lang="):
+            val = arg.split("=", 1)[1].strip().lower()
+            if val.startswith("pt"):
+                return "pt"
+            if val.startswith("en"):
+                return "en"
+        elif arg == "--lang" and i + 1 < len(args):
+            val = args[i + 1].strip().lower()
+            if val.startswith("pt"):
+                return "pt"
+            if val.startswith("en"):
+                return "en"
+
+    environ = os.environ if env is None else env
+    for var in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):
+        val = (environ.get(var) or "").strip().lower()
+        if val and val != "c" and val != "posix":
+            return "pt" if val.startswith("pt") else "en"
+    return "en"
+
+
+CURRENT_LANG = detect_language()
+
+
+def set_language(lang: str) -> str:
+    global CURRENT_LANG
+    CURRENT_LANG = "pt" if str(lang).lower().startswith("pt") else "en"
+    return CURRENT_LANG
+
+
+def tr(key: str, **kwargs) -> str:
+    table = TRANSLATIONS.get(CURRENT_LANG, TRANSLATIONS["en"])
+    text = table.get(key) or TRANSLATIONS["en"].get(key) or key
+    return text.format(**kwargs) if kwargs else text
 
 
 DARK_STYLESHEET = """
@@ -397,9 +620,7 @@ class UpdateDownloaderThread(QThread):
                 expected_name = os.path.basename(url.split("?", 1)[0])
                 expected_sha = self._fetch_expected_sha256(expected_name)
                 if not expected_sha:
-                    raise RuntimeError(
-                        "Checksum SHA-256 não encontrado nesta release. Atualização cancelada por segurança."
-                    )
+                    raise RuntimeError(tr("err_sha_missing"))
             else:
                 target = Path(__file__).resolve()
                 url = f"https://raw.githubusercontent.com/{GITHUB_REPO}/{self.tag_name}/bt_phone.py"
@@ -430,15 +651,13 @@ class UpdateDownloaderThread(QThread):
                 with open(tmp_target, "rb") as f:
                     magic = f.read(4)
                 if magic != b"\x7fELF":
-                    raise RuntimeError("Arquivo baixado não é um AppImage válido.")
+                    raise RuntimeError(tr("err_not_elf"))
                 actual_sha = hasher.hexdigest().lower()
                 if not hmac.compare_digest(actual_sha, expected_sha):
-                    raise RuntimeError(
-                        "Verificação SHA-256 falhou! O arquivo baixado não confere com a release."
-                    )
+                    raise RuntimeError(tr("err_sha_mismatch"))
             else:
                 if tmp_target.stat().st_size < 1000:
-                    raise RuntimeError("Arquivo bt_phone.py baixado parece incompleto.")
+                    raise RuntimeError(tr("err_py_incomplete"))
 
             os.chmod(tmp_target, 0o755)
             os.replace(tmp_target, target)
@@ -451,7 +670,7 @@ class UpdateDownloaderThread(QThread):
                     tmp_target.unlink(missing_ok=True)
                 except Exception:
                     pass
-            self.finished_err.emit(f"Falha ao atualizar: {e}")
+            self.finished_err.emit(tr("err_update_failed", err=e))
 
 
 def normalize_phone_key(number: str) -> str:
@@ -679,7 +898,7 @@ def fetch_pbap_sync(address: str) -> dict:
                 bus, tp, str(tprops.get("Status", "queued"))
             )
             if status == "error":
-                raise RuntimeError("Falha ao transferir contatos do celular.")
+                raise RuntimeError(tr("pbap_transfer_fail"))
             if os.path.exists(pb_file):
                 contacts = parse_vcards(
                     Path(pb_file).read_text(encoding="utf-8", errors="replace")
@@ -719,13 +938,10 @@ def fetch_pbap_sync(address: str) -> dict:
             or "Forbidden" in msg
             or "NotAuthorized" in msg
         ):
-            host_name = socket.gethostname() or "seu PC"
-            friendly = (
-                "Acesso aos contatos não autorizado no celular.\n"
-                f"No celular, abra Bluetooth → engrenagem de '{host_name}' → ative 'Acesso a contatos' e clique em Atualizar."
-            )
+            host_name = socket.gethostname() or tr("your_pc")
+            friendly = tr("pbap_denied", host=host_name)
         else:
-            friendly = f"Não foi possível carregar dados do celular: {msg}"
+            friendly = tr("pbap_load_err", err=msg)
         return {"ok": False, "error": friendly}
     finally:
         if client and session_path:
@@ -748,7 +964,13 @@ class PhonebookLoaderThread(QThread):
     def run(self) -> None:
         try:
             proc = subprocess.run(
-                [sys.executable, str(Path(__file__).resolve()), "--pbap-fetch", self.address],
+                [
+                    sys.executable,
+                    str(Path(__file__).resolve()),
+                    f"--lang={CURRENT_LANG}",
+                    "--pbap-fetch",
+                    self.address,
+                ],
                 capture_output=True,
                 text=True,
                 timeout=65,
@@ -763,18 +985,12 @@ class PhonebookLoaderThread(QThread):
             else:
                 self.finished_err.emit(
                     self.address,
-                    data.get("error") or "Não foi possível carregar dados do celular.",
+                    data.get("error") or tr("pbap_load_err", err=""),
                 )
         except subprocess.TimeoutExpired:
-            self.finished_err.emit(
-                self.address,
-                "Tempo esgotado ao ler contatos do celular. Clique em Atualizar para tentar novamente.",
-            )
+            self.finished_err.emit(self.address, tr("pbap_timeout"))
         except Exception as e:
-            self.finished_err.emit(
-                self.address,
-                f"Não foi possível carregar dados do celular: {e}",
-            )
+            self.finished_err.emit(self.address, tr("pbap_load_err", err=e))
 
 
 def send_desktop_notification(title: str, body: str, urgency: int = 2) -> None:
@@ -920,7 +1136,7 @@ class TelephonyBackend(QObject):
 
     def _lookup_bt_name(self, address: str) -> str:
         if not address or not self.sys_bus:
-            return address or "Celular Bluetooth"
+            return address or tr("bt_phone_default")
         try:
             obj = self.sys_bus.get_object("org.bluez", "/")
             mgr = dbus.Interface(obj, IFACE_OBJ_MGR)
@@ -944,15 +1160,15 @@ class TelephonyBackend(QObject):
 
     def clear_phonebook_data(
         self,
-        contacts_msg: str = "Conecte um celular para ver os contatos.",
-        history_msg: str = "Conecte um celular para ver o histórico de chamadas.",
+        contacts_msg: str | None = None,
+        history_msg: str | None = None,
     ) -> None:
         self.contacts = []
         self.history = []
         self._contacts_by_key = {}
         self._pbap_address = None
-        self.contacts_changed.emit([], contacts_msg)
-        self.history_changed.emit([], history_msg)
+        self.contacts_changed.emit([], contacts_msg or tr("contacts_disconnected"))
+        self.history_changed.emit([], history_msg or tr("history_disconnected"))
 
     def sync_phonebook(self, force: bool = False) -> None:
         gw_path = self.primary_gateway()
@@ -971,8 +1187,8 @@ class TelephonyBackend(QObject):
             return
 
         self._pbap_address = address
-        self.contacts_changed.emit(self.contacts, "Carregando contatos do celular...")
-        self.history_changed.emit(self.history, "Carregando histórico do celular...")
+        self.contacts_changed.emit(self.contacts, tr("contacts_loading"))
+        self.history_changed.emit(self.history, tr("history_loading"))
 
         thread = PhonebookLoaderThread(address, self)
         thread.finished_ok.connect(self._on_pbap_loaded)
@@ -1003,14 +1219,14 @@ class TelephonyBackend(QObject):
         self.history = enriched_history
 
         c_status = (
-            f"{len(self.contacts)} contato(s) em memória"
+            tr("contacts_loaded", count=len(self.contacts))
             if self.contacts
-            else "Nenhum contato encontrado no celular."
+            else tr("contacts_empty")
         )
         h_status = (
-            f"{len(self.history)} chamada(s) recente(s) do celular em memória"
+            tr("history_loaded", count=len(self.history))
             if self.history
-            else "Nenhuma chamada recente encontrada no celular."
+            else tr("history_empty")
         )
         self.contacts_changed.emit(list(self.contacts), c_status)
         self.history_changed.emit(list(self.history), h_status)
@@ -1035,8 +1251,8 @@ class TelephonyBackend(QObject):
         addr = self.gateways[gw_path].get("address", "")
         if addr != self._pbap_address:
             self.clear_phonebook_data(
-                "Carregando contatos do celular...",
-                "Carregando histórico do celular...",
+                tr("contacts_loading"),
+                tr("history_loading"),
             )
             QTimer.singleShot(800, lambda: self.sync_phonebook(force=True))
 
@@ -1323,9 +1539,7 @@ class TelephonyBackend(QObject):
     def dial(self, number: str) -> bool:
         gw = self.primary_gateway()
         if not gw:
-            self.error_occurred.emit(
-                "Nenhum celular conectado via Bluetooth (perfil Chamadas/HFP)."
-            )
+            self.error_occurred.emit(tr("err_no_phone"))
             return False
         clean = "".join(c for c in number.strip() if c in "0123456789+*#")
         if not clean:
@@ -1343,7 +1557,7 @@ class TelephonyBackend(QObject):
         except Exception as e:
             self._pc_audio_requested = False
             self._set_reject_sco(gw, True)
-            self.error_occurred.emit(f"Erro ao discar: {e}")
+            self.error_occurred.emit(tr("err_dial", err=e))
             return False
 
     def answer(self, call_path: str) -> None:
@@ -1358,7 +1572,7 @@ class TelephonyBackend(QObject):
             call.Answer()
             QTimer.singleShot(300, self.route_audio_to_pc)
         except Exception as e:
-            self.error_occurred.emit(f"Erro ao atender: {e}")
+            self.error_occurred.emit(tr("err_answer", err=e))
 
     def hangup(self, call_path: str) -> None:
         try:
@@ -1377,7 +1591,7 @@ class TelephonyBackend(QObject):
             ag = dbus.Interface(obj, IFACE_AG)
             ag.HangupAll()
         except Exception as e:
-            self.error_occurred.emit(f"Erro ao desligar: {e}")
+            self.error_occurred.emit(tr("err_hangup", err=e))
 
     def send_tones(self, tones: str) -> None:
         gw = self.primary_gateway()
@@ -1405,7 +1619,7 @@ class CallPopupWindow(QWidget):
         self.current_call_path: str | None = None
         self.current_call: dict = {}
 
-        self.setWindowTitle(f"{APP_NAME} — Chamada")
+        self.setWindowTitle(tr("call_window_title", app=APP_NAME))
         self.setWindowIcon(make_phone_icon("#22c55e"))
         self.setFixedWidth(360)
 
@@ -1419,14 +1633,14 @@ class CallPopupWindow(QWidget):
         cl.setContentsMargins(16, 16, 16, 16)
         cl.setSpacing(10)
 
-        self.state_label = QLabel("Chamada recebida")
+        self.state_label = QLabel(tr("call_incoming_title"))
         self.state_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.state_label.setStyleSheet(
             "color: #4ade80; font-weight: 700; font-size: 13px; background: transparent;"
         )
         cl.addWidget(self.state_label)
 
-        self.caller_label = QLabel("Desconhecido")
+        self.caller_label = QLabel(tr("call_unknown"))
         self.caller_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.caller_label.setWordWrap(True)
         self.caller_label.setStyleSheet(
@@ -1451,10 +1665,10 @@ class CallPopupWindow(QWidget):
 
         self.incoming_row = QHBoxLayout()
         self.incoming_row.setSpacing(10)
-        self.btn_answer = QPushButton("Atender")
+        self.btn_answer = QPushButton(tr("btn_answer"))
         self.btn_answer.setObjectName("callBtn")
         self.btn_answer.clicked.connect(self._on_answer)
-        self.btn_reject = QPushButton("Recusar")
+        self.btn_reject = QPushButton(tr("btn_reject"))
         self.btn_reject.setObjectName("hangupBtn")
         self.btn_reject.clicked.connect(self._on_hangup)
         self.incoming_row.addWidget(self.btn_answer)
@@ -1463,11 +1677,11 @@ class CallPopupWindow(QWidget):
 
         self.active_row = QHBoxLayout()
         self.active_row.setSpacing(8)
-        self.btn_mute = QPushButton("Mudo")
+        self.btn_mute = QPushButton(tr("btn_mute"))
         self.btn_mute.clicked.connect(self._on_toggle_mute)
-        self.btn_dtmf_toggle = QPushButton("Teclado")
+        self.btn_dtmf_toggle = QPushButton(tr("btn_keypad"))
         self.btn_dtmf_toggle.clicked.connect(self._toggle_dtmf_pad)
-        self.btn_hangup_active = QPushButton("Desligar")
+        self.btn_hangup_active = QPushButton(tr("btn_hangup"))
         self.btn_hangup_active.setObjectName("hangupBtn")
         self.btn_hangup_active.clicked.connect(self._on_hangup)
         self.active_row.addWidget(self.btn_mute)
@@ -1475,7 +1689,7 @@ class CallPopupWindow(QWidget):
         self.active_row.addWidget(self.btn_hangup_active)
         cl.addLayout(self.active_row)
 
-        self.btn_audio_route = QPushButton("🖥️  Puxar áudio pro PC")
+        self.btn_audio_route = QPushButton(tr("btn_pull_pc"))
         self.btn_audio_route.setObjectName("linkBtn")
         self.btn_audio_route.setMinimumHeight(38)
         self.btn_audio_route.clicked.connect(self.backend.toggle_audio_route)
@@ -1523,7 +1737,7 @@ class CallPopupWindow(QWidget):
         self.current_call_path = chosen_path
         self.current_call = chosen
 
-        number = chosen.get("number") or "Número oculto"
+        number = chosen.get("number") or tr("call_hidden_number")
         name = chosen.get("name") or self.backend.lookup_contact_name(number)
         state = chosen.get("state", "")
 
@@ -1547,19 +1761,19 @@ class CallPopupWindow(QWidget):
             self.update_audio_route_ui(self.backend.transport_state)
 
         if state in ("incoming", "waiting"):
-            self.state_label.setText("📞 Chamada recebida...")
+            self.state_label.setText(tr("state_incoming"))
             self.state_label.setStyleSheet(
                 "color: #4ade80; font-weight: 700; font-size: 13px; background: transparent;"
             )
             self._timer.stop()
         elif state == "dialing":
-            self.state_label.setText("Discando...")
+            self.state_label.setText(tr("state_dialing"))
             self.state_label.setStyleSheet(
                 "color: #60a5fa; font-weight: 700; font-size: 13px; background: transparent;"
             )
             self._timer.stop()
         elif state == "alerting":
-            self.state_label.setText("Chamando...")
+            self.state_label.setText(tr("state_alerting"))
             self.state_label.setStyleSheet(
                 "color: #60a5fa; font-weight: 700; font-size: 13px; background: transparent;"
             )
@@ -1570,7 +1784,7 @@ class CallPopupWindow(QWidget):
             if not self._timer.isActive():
                 self._timer.start()
         else:
-            self.state_label.setText(f"Estado: {state}")
+            self.state_label.setText(tr("state_other", state=state))
 
         self.adjustSize()
         if not self.isVisible():
@@ -1590,9 +1804,9 @@ class CallPopupWindow(QWidget):
         if started:
             secs = max(0, int(time.time() - started))
             mins, rem = divmod(secs, 60)
-            self.state_label.setText(f"🟢 Em ligação • {mins:02d}:{rem:02d}")
+            self.state_label.setText(tr("state_active_timer", mins=mins, rem=rem))
         else:
-            self.state_label.setText("🟢 Em ligação")
+            self.state_label.setText(tr("state_active"))
         self.state_label.setStyleSheet(
             "color: #4ade80; font-weight: 700; font-size: 13px; background: transparent;"
         )
@@ -1600,27 +1814,38 @@ class CallPopupWindow(QWidget):
     def _refresh_mute_button(self) -> None:
         muted = get_mic_muted()
         if muted:
-            self.btn_mute.setText("Mutado")
+            self.btn_mute.setText(tr("btn_muted"))
             self.btn_mute.setObjectName("muteBtnActive")
         else:
-            self.btn_mute.setText("Mudo")
+            self.btn_mute.setText(tr("btn_mute"))
             self.btn_mute.setObjectName("")
         self.btn_mute.style().unpolish(self.btn_mute)
         self.btn_mute.style().polish(self.btn_mute)
 
     def update_audio_route_ui(self, transport_state: str) -> None:
         if transport_state == "active":
-            self.audio_status_label.setText("🔊 Áudio atual: PC")
+            self.audio_status_label.setText(tr("audio_pc"))
             self.audio_status_label.setStyleSheet(
                 "color: #4ade80; font-size: 12px; font-weight: 600; background: transparent;"
             )
-            self.btn_audio_route.setText("📱  Passar áudio pro celular")
+            self.btn_audio_route.setText(tr("btn_send_phone"))
         else:
-            self.audio_status_label.setText("📱 Áudio atual: Celular")
+            self.audio_status_label.setText(tr("audio_phone"))
             self.audio_status_label.setStyleSheet(
                 "color: #93c5fd; font-size: 12px; font-weight: 600; background: transparent;"
             )
-            self.btn_audio_route.setText("🖥️  Puxar áudio pro PC")
+            self.btn_audio_route.setText(tr("btn_pull_pc"))
+
+    def retranslate_ui(self) -> None:
+        self.setWindowTitle(tr("call_window_title", app=APP_NAME))
+        self.btn_answer.setText(tr("btn_answer"))
+        self.btn_reject.setText(tr("btn_reject"))
+        self.btn_dtmf_toggle.setText(tr("btn_keypad"))
+        self.btn_hangup_active.setText(tr("btn_hangup"))
+        self._refresh_mute_button()
+        self.update_audio_route_ui(self.backend.transport_state)
+        if self.backend.calls:
+            self.update_call(self.backend.calls)
 
     def _on_toggle_mute(self) -> None:
         toggle_mic_mute()
@@ -1676,14 +1901,14 @@ class DialerWindow(QMainWindow):
         self.status_dot.setStyleSheet("color: #f59e0b; font-size: 14px; background: transparent;")
         sl.addWidget(self.status_dot)
 
-        self.status_text = QLabel("Aguardando celular Bluetooth...")
+        self.status_text = QLabel(tr("status_waiting"))
         self.status_text.setStyleSheet("font-weight: 600; background: transparent;")
         self.status_text.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
         )
         sl.addWidget(self.status_text)
 
-        self.btn_bt = QPushButton("Bluetooth")
+        self.btn_bt = QPushButton(tr("btn_bluetooth"))
         self.btn_bt.setObjectName("linkBtn")
         self.btn_bt.clicked.connect(open_bluetooth_settings)
         sl.addWidget(self.btn_bt)
@@ -1707,12 +1932,12 @@ class DialerWindow(QMainWindow):
         )
         ul.addWidget(self.update_label)
 
-        self.btn_update = QPushButton("Atualizar")
+        self.btn_update = QPushButton(tr("btn_update"))
         self.btn_update.setObjectName("linkBtn")
         self.btn_update.clicked.connect(self.update_requested.emit)
         ul.addWidget(self.btn_update)
 
-        self.btn_restart = QPushButton("Reiniciar")
+        self.btn_restart = QPushButton(tr("btn_restart"))
         self.btn_restart.setObjectName("callBtn")
         self.btn_restart.setMinimumHeight(30)
         self.btn_restart.setStyleSheet("font-size: 12px; padding: 4px 10px;")
@@ -1744,18 +1969,18 @@ class DialerWindow(QMainWindow):
         input_row.setSpacing(6)
         self.number_input = QLineEdit()
         self.number_input.setObjectName("numberInput")
-        self.number_input.setPlaceholderText("Digite o número...")
+        self.number_input.setPlaceholderText(tr("placeholder_number"))
         self.number_input.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.number_input.returnPressed.connect(self._on_call_clicked)
         input_row.addWidget(self.number_input)
 
-        btn_back = QPushButton()
-        btn_back.setIcon(make_backspace_icon())
-        btn_back.setIconSize(QSize(22, 22))
-        btn_back.setToolTip("Apagar")
-        btn_back.setFixedSize(46, 48)
-        btn_back.clicked.connect(self._on_backspace)
-        input_row.addWidget(btn_back)
+        self.btn_back = QPushButton()
+        self.btn_back.setIcon(make_backspace_icon())
+        self.btn_back.setIconSize(QSize(22, 22))
+        self.btn_back.setToolTip(tr("tooltip_backspace"))
+        self.btn_back.setFixedSize(46, 48)
+        self.btn_back.clicked.connect(self._on_backspace)
+        input_row.addWidget(self.btn_back)
         dl.addLayout(input_row)
 
         grid = QGridLayout()
@@ -1777,29 +2002,29 @@ class DialerWindow(QMainWindow):
 
         extra_row = QHBoxLayout()
         extra_row.setSpacing(8)
-        btn_plus = QPushButton("+ (DDI)")
-        btn_plus.clicked.connect(lambda: self._on_digit("+"))
-        btn_clear = QPushButton("Limpar")
-        btn_clear.clicked.connect(self.number_input.clear)
-        extra_row.addWidget(btn_plus)
-        extra_row.addWidget(btn_clear)
+        self.btn_plus = QPushButton(tr("btn_plus_ddi"))
+        self.btn_plus.clicked.connect(lambda: self._on_digit("+"))
+        self.btn_clear = QPushButton(tr("btn_clear"))
+        self.btn_clear.clicked.connect(self.number_input.clear)
+        extra_row.addWidget(self.btn_plus)
+        extra_row.addWidget(self.btn_clear)
         dl.addLayout(extra_row)
 
         action_row = QHBoxLayout()
         action_row.setSpacing(8)
-        self.btn_call = QPushButton("📞  Ligar")
+        self.btn_call = QPushButton(tr("btn_call"))
         self.btn_call.setObjectName("callBtn")
         self.btn_call.clicked.connect(self._on_call_clicked)
         action_row.addWidget(self.btn_call)
 
-        self.btn_hangup = QPushButton("Desligar")
+        self.btn_hangup = QPushButton(tr("btn_hangup"))
         self.btn_hangup.setObjectName("hangupBtn")
         self.btn_hangup.clicked.connect(self.backend.hangup_all)
         self.btn_hangup.setVisible(False)
         action_row.addWidget(self.btn_hangup)
         dl.addLayout(action_row)
 
-        self.tabs.addTab(dial_tab, "Discador")
+        self.tabs.addTab(dial_tab, tr("tab_dialer"))
 
         # --- Aba 2: Contatos ---
         contacts_tab = QWidget()
@@ -1811,11 +2036,11 @@ class DialerWindow(QMainWindow):
         search_row.setSpacing(6)
         self.contact_search = QLineEdit()
         self.contact_search.setObjectName("searchInput")
-        self.contact_search.setPlaceholderText("Buscar contato ou número...")
+        self.contact_search.setPlaceholderText(tr("placeholder_search"))
         self.contact_search.textChanged.connect(self._render_contacts)
         search_row.addWidget(self.contact_search)
 
-        self.btn_sync_contacts = QPushButton("Atualizar")
+        self.btn_sync_contacts = QPushButton(tr("btn_refresh"))
         self.btn_sync_contacts.setObjectName("linkBtn")
         self.btn_sync_contacts.clicked.connect(
             lambda: self.backend.sync_phonebook(force=True)
@@ -1823,7 +2048,7 @@ class DialerWindow(QMainWindow):
         search_row.addWidget(self.btn_sync_contacts)
         cl.addLayout(search_row)
 
-        self.contacts_status = QLabel("Conecte um celular para ver os contatos.")
+        self.contacts_status = QLabel(tr("contacts_disconnected"))
         self.contacts_status.setWordWrap(True)
         self.contacts_status.setStyleSheet("color: #9ca3af; font-size: 11px;")
         cl.addWidget(self.contacts_status)
@@ -1832,7 +2057,7 @@ class DialerWindow(QMainWindow):
         self.contacts_list.itemDoubleClicked.connect(self._on_contact_double_clicked)
         cl.addWidget(self.contacts_list)
 
-        self.btn_call_contact = QPushButton("📞  Ligar para contato selecionado")
+        self.btn_call_contact = QPushButton(tr("btn_call_contact"))
         self.btn_call_contact.setObjectName("callBtn")
         self.btn_call_contact.setEnabled(False)
         self.btn_call_contact.clicked.connect(self._on_call_selected_contact)
@@ -1841,7 +2066,7 @@ class DialerWindow(QMainWindow):
         )
         cl.addWidget(self.btn_call_contact)
 
-        self.tabs.addTab(contacts_tab, "Contatos")
+        self.tabs.addTab(contacts_tab, tr("tab_contacts"))
 
         # --- Aba 3: Recentes (direto do celular, só em memória) ---
         hist_tab = QWidget()
@@ -1851,9 +2076,7 @@ class DialerWindow(QMainWindow):
 
         hist_top = QHBoxLayout()
         hist_top.setSpacing(6)
-        self.history_status = QLabel(
-            "Conecte um celular para ver o histórico de chamadas."
-        )
+        self.history_status = QLabel(tr("history_disconnected"))
         self.history_status.setWordWrap(True)
         self.history_status.setStyleSheet("color: #9ca3af; font-size: 11px;")
         self.history_status.setSizePolicy(
@@ -1861,7 +2084,7 @@ class DialerWindow(QMainWindow):
         )
         hist_top.addWidget(self.history_status)
 
-        self.btn_sync_history = QPushButton("Atualizar")
+        self.btn_sync_history = QPushButton(tr("btn_refresh"))
         self.btn_sync_history.setObjectName("linkBtn")
         self.btn_sync_history.clicked.connect(
             lambda: self.backend.sync_phonebook(force=True)
@@ -1873,7 +2096,7 @@ class DialerWindow(QMainWindow):
         self.history_list.itemDoubleClicked.connect(self._on_history_double_clicked)
         hl.addWidget(self.history_list)
 
-        self.btn_call_history = QPushButton("📞  Retornar ligação selecionada")
+        self.btn_call_history = QPushButton(tr("btn_call_history"))
         self.btn_call_history.setObjectName("callBtn")
         self.btn_call_history.setEnabled(False)
         self.btn_call_history.clicked.connect(self._on_call_selected_history)
@@ -1882,23 +2105,57 @@ class DialerWindow(QMainWindow):
         )
         hl.addWidget(self.btn_call_history)
 
-        self.tabs.addTab(hist_tab, "Recentes")
+        self.tabs.addTab(hist_tab, tr("tab_recents"))
         self.tabs.currentChanged.connect(self._on_tab_changed)
 
-        footer = QLabel(f"v{APP_VERSION} • Fica ativo na bandeja do sistema ao fechar")
-        footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        footer.setStyleSheet("color: #6b7280; font-size: 11px;")
-        layout.addWidget(footer)
+        self.footer_label = QLabel(tr("footer_tray", ver=APP_VERSION))
+        self.footer_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.footer_label.setStyleSheet("color: #6b7280; font-size: 11px;")
+        layout.addWidget(self.footer_label)
+
+    def retranslate_ui(self) -> None:
+        self.btn_bt.setText(tr("btn_bluetooth"))
+        self.btn_update.setText(tr("btn_update"))
+        self.btn_restart.setText(tr("btn_restart"))
+        self.number_input.setPlaceholderText(tr("placeholder_number"))
+        self.btn_back.setToolTip(tr("tooltip_backspace"))
+        self.btn_plus.setText(tr("btn_plus_ddi"))
+        self.btn_clear.setText(tr("btn_clear"))
+        self.btn_call.setText(tr("btn_call"))
+        self.btn_hangup.setText(tr("btn_hangup"))
+        self.tabs.setTabText(0, tr("tab_dialer"))
+        self.tabs.setTabText(1, tr("tab_contacts"))
+        self.tabs.setTabText(2, tr("tab_recents"))
+        self.contact_search.setPlaceholderText(tr("placeholder_search"))
+        self.btn_sync_contacts.setText(tr("btn_refresh"))
+        self.btn_call_contact.setText(tr("btn_call_contact"))
+        self.btn_sync_history.setText(tr("btn_refresh"))
+        self.btn_call_history.setText(tr("btn_call_history"))
+        self.footer_label.setText(tr("footer_tray", ver=APP_VERSION))
+        self.update_gateways(self.backend.gateways)
+        if self._all_contacts:
+            self.contacts_status.setText(tr("contacts_loaded", count=len(self._all_contacts)))
+        else:
+            self.contacts_status.setText(
+                tr("contacts_empty") if self.backend.primary_gateway() else tr("contacts_disconnected")
+            )
+        if self._all_history:
+            self.update_history(self._all_history, tr("history_loaded", count=len(self._all_history)))
+        else:
+            self.history_status.setText(
+                tr("history_empty") if self.backend.primary_gateway() else tr("history_disconnected")
+            )
+        self._render_contacts()
 
     def show_update_available(self, tag: str) -> None:
         self.update_frame.setObjectName("updateBar")
         self.update_frame.style().unpolish(self.update_frame)
         self.update_frame.style().polish(self.update_frame)
-        self.update_label.setText(f"Nova versão disponível: {tag}")
+        self.update_label.setText(tr("update_available_banner", tag=tag))
         self.update_label.setStyleSheet(
             "color: #dbeafe; font-size: 12px; font-weight: 600; background: transparent;"
         )
-        self.btn_update.setText("Atualizar")
+        self.btn_update.setText(tr("btn_update"))
         self.btn_update.setEnabled(True)
         self.btn_update.setVisible(True)
         self.btn_restart.setVisible(False)
@@ -1907,15 +2164,13 @@ class DialerWindow(QMainWindow):
     def show_update_progress(self, percent: int) -> None:
         self.btn_update.setEnabled(False)
         self.btn_update.setText(f"{percent}%")
-        self.update_label.setText(f"Baixando atualização... {percent}%")
+        self.update_label.setText(tr("update_downloading", pct=percent))
 
     def show_update_done(self, tag: str) -> None:
         self.update_frame.setObjectName("updateDoneBar")
         self.update_frame.style().unpolish(self.update_frame)
         self.update_frame.style().polish(self.update_frame)
-        self.update_label.setText(
-            f"Atualizado para {tag}! Reinicie o app para aplicar."
-        )
+        self.update_label.setText(tr("update_done_banner", tag=tag))
         self.update_label.setStyleSheet(
             "color: #dcfce7; font-size: 12px; font-weight: 600; background: transparent;"
         )
@@ -1925,7 +2180,7 @@ class DialerWindow(QMainWindow):
 
     def show_update_error(self, msg: str) -> None:
         self.btn_update.setEnabled(True)
-        self.btn_update.setText("Atualizar")
+        self.btn_update.setText(tr("btn_update"))
         self.show_error(msg)
 
     def _on_tab_changed(self, idx: int) -> None:
@@ -1957,7 +2212,7 @@ class DialerWindow(QMainWindow):
             shown += 1
 
         if shown == 0 and query:
-            empty = QListWidgetItem("Nenhum contato encontrado para a busca.")
+            empty = QListWidgetItem(tr("no_search_match"))
             empty.setFlags(Qt.ItemFlag.NoItemFlags)
             self.contacts_list.addItem(empty)
         self._update_contact_call_btn()
@@ -1991,7 +2246,7 @@ class DialerWindow(QMainWindow):
             if direction == "Efetuada":
                 icon_txt = "↗"
             elif direction == "Perdida":
-                icon_txt = "✕ Perdida"
+                icon_txt = tr("missed_label")
             elif direction == "Recebida":
                 icon_txt = "↙"
             else:
@@ -1999,7 +2254,7 @@ class DialerWindow(QMainWindow):
             num = entry.get("number", "")
             name = entry.get("name", "")
             when = entry.get("time", "")
-            title = name if name else (num or "Número oculto")
+            title = name if name else (num or tr("call_hidden_number"))
             sub_parts = [p for p in (num if name else "", icon_txt, when) if p]
             item = QListWidgetItem(f"{title}\n{' • '.join(sub_parts)}")
             item.setData(Qt.ItemDataRole.UserRole, num)
@@ -2045,11 +2300,11 @@ class DialerWindow(QMainWindow):
     def update_gateways(self, gateways: dict) -> None:
         if gateways:
             first = next(iter(gateways.values()))
-            name = first.get("name") or first.get("address") or "Celular"
+            name = first.get("name") or first.get("address") or tr("bt_phone_default")
             self.status_dot.setStyleSheet(
                 "color: #22c55e; font-size: 14px; background: transparent;"
             )
-            self.status_text.setText(f"Conectado: {name}")
+            self.status_text.setText(tr("status_connected", name=name))
             self.btn_call.setEnabled(True)
             self.btn_sync_contacts.setEnabled(True)
             self.btn_sync_history.setEnabled(True)
@@ -2058,7 +2313,7 @@ class DialerWindow(QMainWindow):
             self.status_dot.setStyleSheet(
                 "color: #f59e0b; font-size: 14px; background: transparent;"
             )
-            self.status_text.setText("Conecte o celular no Bluetooth")
+            self.status_text.setText(tr("status_connect_prompt"))
             self.btn_call.setEnabled(False)
             self.btn_sync_contacts.setEnabled(False)
             self.btn_sync_history.setEnabled(False)
@@ -2146,34 +2401,62 @@ class BTPhoneApp:
 
     def _setup_tray(self) -> None:
         self.tray = QSystemTrayIcon(make_phone_icon("#1e88e5"), self.app)
-        self.tray.setToolTip(f"{APP_NAME} — Aguardando celular Bluetooth")
+        self.tray.setToolTip(tr("tray_waiting", app=APP_NAME))
         self.tray.activated.connect(self._on_tray_activated)
 
         menu = QMenu()
-        act_open = QAction("Abrir Discador", menu)
-        act_open.triggered.connect(self.show_dialer)
-        menu.addAction(act_open)
+        self.act_open = QAction(tr("tray_open"), menu)
+        self.act_open.triggered.connect(self.show_dialer)
+        menu.addAction(self.act_open)
 
-        act_bt = QAction("Configurações Bluetooth", menu)
-        act_bt.triggered.connect(open_bluetooth_settings)
-        menu.addAction(act_bt)
+        self.act_bt = QAction(tr("tray_bt_settings"), menu)
+        self.act_bt.triggered.connect(open_bluetooth_settings)
+        menu.addAction(self.act_bt)
 
-        act_refresh = QAction("Atualizar conexão", menu)
-        act_refresh.triggered.connect(lambda: self.backend.refresh_all(True))
-        menu.addAction(act_refresh)
+        self.act_refresh = QAction(tr("tray_refresh_conn"), menu)
+        self.act_refresh.triggered.connect(lambda: self.backend.refresh_all(True))
+        menu.addAction(self.act_refresh)
 
-        act_check_upd = QAction("Verificar atualizações", menu)
-        act_check_upd.triggered.connect(lambda: self.check_for_updates(manual=True))
-        menu.addAction(act_check_upd)
+        self.act_check_upd = QAction(tr("tray_check_updates"), menu)
+        self.act_check_upd.triggered.connect(lambda: self.check_for_updates(manual=True))
+        menu.addAction(self.act_check_upd)
+
+        self.lang_menu = QMenu(tr("tray_language"), menu)
+        self.act_lang_en = QAction("English", self.lang_menu)
+        self.act_lang_en.setCheckable(True)
+        self.act_lang_en.setChecked(CURRENT_LANG == "en")
+        self.act_lang_en.triggered.connect(lambda: self.switch_language("en"))
+        self.lang_menu.addAction(self.act_lang_en)
+
+        self.act_lang_pt = QAction("Português (BR)", self.lang_menu)
+        self.act_lang_pt.setCheckable(True)
+        self.act_lang_pt.setChecked(CURRENT_LANG == "pt")
+        self.act_lang_pt.triggered.connect(lambda: self.switch_language("pt"))
+        self.lang_menu.addAction(self.act_lang_pt)
+        menu.addMenu(self.lang_menu)
 
         menu.addSeparator()
 
-        act_quit = QAction("Sair", menu)
-        act_quit.triggered.connect(self.quit_app)
-        menu.addAction(act_quit)
+        self.act_quit = QAction(tr("tray_quit"), menu)
+        self.act_quit.triggered.connect(self.quit_app)
+        menu.addAction(self.act_quit)
 
         self.tray.setContextMenu(menu)
         self.tray.show()
+
+    def switch_language(self, lang: str) -> None:
+        set_language(lang)
+        self.act_lang_en.setChecked(CURRENT_LANG == "en")
+        self.act_lang_pt.setChecked(CURRENT_LANG == "pt")
+        self.act_open.setText(tr("tray_open"))
+        self.act_bt.setText(tr("tray_bt_settings"))
+        self.act_refresh.setText(tr("tray_refresh_conn"))
+        self.act_check_upd.setText(tr("tray_check_updates"))
+        self.lang_menu.setTitle(tr("tray_language"))
+        self.act_quit.setText(tr("tray_quit"))
+        self.dialer.retranslate_ui()
+        self.popup.retranslate_ui()
+        self._on_gateways_changed(self.backend.gateways)
 
     def check_for_updates(self, manual: bool = False) -> None:
         if self._update_checker and self._update_checker.isRunning():
@@ -2187,11 +2470,11 @@ class BTPhoneApp:
         if manual:
             checker.up_to_date.connect(
                 lambda ver: send_desktop_notification(
-                    APP_NAME, f"Você já está na versão mais recente (v{ver}).", urgency=1
+                    APP_NAME, tr("notif_up_to_date", ver=ver), urgency=1
                 )
             )
             checker.check_failed.connect(
-                lambda err: self.dialer.show_error(f"Erro ao verificar atualizações: {err}")
+                lambda err: self.dialer.show_error(tr("err_check_updates", err=err))
             )
         self._update_checker = checker
         checker.start()
@@ -2206,8 +2489,8 @@ class BTPhoneApp:
         if manual or self._notified_tag != tag:
             self._notified_tag = tag
             send_desktop_notification(
-                f"{APP_NAME} — Atualização disponível",
-                f"A versão {tag} está disponível no GitHub. Abra o BT Phone para atualizar.",
+                tr("notif_update_title", app=APP_NAME),
+                tr("notif_update_body", tag=tag),
                 urgency=1,
             )
 
@@ -2232,8 +2515,8 @@ class BTPhoneApp:
     def _on_update_downloaded(self, tag: str) -> None:
         self.dialer.show_update_done(tag)
         send_desktop_notification(
-            f"{APP_NAME} atualizado para {tag}",
-            "Reinicie o BT Phone para aplicar a atualização.",
+            tr("notif_updated_title", app=APP_NAME, tag=tag),
+            tr("notif_updated_body"),
             urgency=1,
         )
 
@@ -2277,10 +2560,10 @@ class BTPhoneApp:
             first = next(iter(gateways.values()))
             name = first.get("name") or first.get("address")
             self.tray.setIcon(make_phone_icon("#1e88e5", "#22c55e"))
-            self.tray.setToolTip(f"{APP_NAME} — Conectado: {name}")
+            self.tray.setToolTip(tr("tray_connected", app=APP_NAME, name=name))
         else:
             self.tray.setIcon(make_phone_icon("#475569", "#f59e0b"))
-            self.tray.setToolTip(f"{APP_NAME} — Nenhum celular Bluetooth conectado")
+            self.tray.setToolTip(tr("tray_disconnected", app=APP_NAME))
 
     def _on_calls_changed(self, calls: dict) -> None:
         self.dialer.update_calls(calls)
@@ -2294,11 +2577,11 @@ class BTPhoneApp:
             info.get("name")
             or self.backend.lookup_contact_name(number)
             or number
-            or "Número desconhecido"
+            or tr("unknown_number")
         )
         send_desktop_notification(
-            "Chamada recebida",
-            f"{caller} está ligando para o seu celular.",
+            tr("notif_incoming_title"),
+            tr("notif_incoming_body", caller=caller),
             urgency=2,
         )
 
@@ -2317,10 +2600,13 @@ class BTPhoneApp:
 
 
 def main() -> int:
-    if len(sys.argv) >= 3 and sys.argv[1] == "--pbap-fetch":
-        result = fetch_pbap_sync(sys.argv[2])
-        print(json.dumps(result, ensure_ascii=False))
-        return 0
+    set_language(detect_language(sys.argv[1:]))
+    if "--pbap-fetch" in sys.argv:
+        idx = sys.argv.index("--pbap-fetch")
+        if idx + 1 < len(sys.argv):
+            result = fetch_pbap_sync(sys.argv[idx + 1])
+            print(json.dumps(result, ensure_ascii=False))
+            return 0
     minimized = "--minimized" in sys.argv or "--tray" in sys.argv
     return BTPhoneApp(start_minimized=minimized).run()
 
