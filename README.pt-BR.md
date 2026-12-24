@@ -40,6 +40,7 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
 - **Discador completo** com teclado numérico e suporte a teclado físico.
 - **Contatos e Recentes 100% em memória:** busca contatos e últimas 50 chamadas direto do celular via Bluetooth PBAP e limpa tudo automaticamente ao desconectar.
 - **Atualizador integrado ao GitHub:** verifica automaticamente novas releases, valida o **checksum SHA-256** e permite atualizar o AppImage em 1 clique com aviso para reiniciar.
+- **Interface bilíngue (Português e Inglês):** detecta automaticamente o idioma do sistema (`pt_*` → Português, demais idiomas → Inglês), com opção de trocar ao vivo pelo menu da bandeja (ou `--lang=en` / `--lang=pt`).
 - **Leve:** ~40 MB de RAM e ~0 MB de VRAM (interface em PyQt6 `QWidget`, sem Electron/WebEngine).
 
 ## Requisitos
