@@ -23,7 +23,7 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
 ## Transparência e Aviso sobre IA
 
 - **Feito com auxílio de IA:** Este projeto (código, script de empacotamento e documentação) foi criado com ajuda de inteligência artificial para resolver uma necessidade real do dia a dia no Linux e está sendo compartilhado abertamente na esperança de ajudar outras pessoas.
-- **Fácil de auditar:** Todo o aplicativo está em um único arquivo Python legível ([`bt_phone.py`](bt_phone.py)). Não há código ofuscado nem telemetria. O único acesso à internet é uma consulta pública às Releases do GitHub (`api.github.com/repos/RixusDev/bt-phone/releases/latest`) para avisar e permitir atualizar em 1 clique.
+- **Fácil de auditar:** Todo o aplicativo está em um único arquivo Python legível ([`bt_phone.py`](bt_phone.py)). Não há código ofuscado nem telemetria. As únicas requisições de rede são consultar as Releases do GitHub (`api.github.com/repos/RixusDev/bt-phone/releases/latest`) e baixar a atualização quando você clicar em **Atualizar**.
 - **Privacidade por padrão:** Contatos e histórico de chamadas são lidos direto do celular via Bluetooth PBAP, mantidos **apenas em memória RAM** e limpos automaticamente assim que o celular desconecta. Nada é gravado no disco.
 - **Fornecido "como está":** Distribuído sob a [Licença MIT](LICENSE), sem garantias. Testado principalmente no **CachyOS / KDE Plasma (Wayland)** com **PipeWire 1.6** e Android (Samsung). Sugestões, relatos de bugs e contribuições são muito bem-vindos.
 
@@ -46,7 +46,9 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
 
 - Linux com **PipeWire 1.4+**, **WirePlumber 0.5+** (com `org.pipewire.Telephony` ativo) e **BlueZ** (`obexd`) — funciona de fábrica no **CachyOS**, **Arch Linux**, **EndeavourOS** e distros modernas equivalentes.
 - Adaptador Bluetooth no PC.
-- Python 3 com `PyQt6` e `dbus-python`:
+- **Dependências Python do sistema** *(o AppImage é mantido super leve com ~1 MB por usar o Python/Qt do sistema em vez de embutir um runtime de ~100 MB)*:
+  - Python 3, `PyQt6` e `dbus-python` (necessários tanto para o AppImage quanto para rodar pelo código-fonte)
+  - `fuse2` (necessário apenas para executar o `.AppImage`)
   ```bash
   # Arch / CachyOS
   sudo pacman -S python-pyqt6 python-dbus fuse2
@@ -69,6 +71,23 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
 ### Iniciar automaticamente com o PC (KDE Plasma)
 
 Em **Configurações do Sistema → Inicialização automática**, adicione o `BT-Phone-x86_64.AppImage` com o argumento `--minimized`.
+
+## Solução de problemas (Troubleshooting)
+
+- **Celular conectado no Bluetooth, mas o BT Phone não reconhece:**
+  - Confira no celular se a opção **Chamadas telefônicas** está ativada nas configurações Bluetooth do seu PC.
+  - Verifique se o serviço nativo de telefonia do PipeWire está ativo:
+    ```bash
+    busctl --user list | grep -i telephony
+    bluetoothctl show | grep -i handsfree
+    ```
+  - Se `org.pipewire.Telephony` não aparecer, sua versão do PipeWire provavelmente é anterior à 1.4 ou o perfil `hfp_hf` não está habilitado no WirePlumber.
+- **Contatos ou Recentes vazios / tempo esgotado:**
+  - Ative **Acesso a contatos** (ou *Compartilhamento de contatos*) nas opções Bluetooth do seu PC no celular e clique em **Atualizar**.
+  - Confira se o serviço OBEX do BlueZ está rodando: `busctl --user list | grep -i obex`.
+- **Áudio da chamada indo para o dispositivo errado:**
+  - Use o botão de alternar áudio **PC ↔ Celular** diretamente no popup da chamada.
+  - Verifique se o seu microfone e fone/caixas desejados estão definidos como padrão nas configurações de áudio do sistema.
 
 ## Desinstalação
 
