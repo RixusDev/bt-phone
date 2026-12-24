@@ -12,6 +12,7 @@ import json
 import os
 import quopri
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -23,11 +24,13 @@ from pathlib import Path
 
 import dbus
 import dbus.mainloop.glib
-from PyQt6.QtCore import QByteArray, QObject, QPointF, QSize, Qt, QThread, QTimer, pyqtSignal
+from PyQt6.QtCore import QByteArray, QObject, QPointF, QSize, Qt, QThread, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QFont, QIcon, QPainter, QPen, QPixmap, QPolygonF
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (
     QApplication,
+    QDialog,
+    QFileDialog,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -38,6 +41,7 @@ from PyQt6.QtWidgets import (
     QMainWindow,
     QMenu,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QSystemTrayIcon,
     QTabWidget,
@@ -46,7 +50,7 @@ from PyQt6.QtWidgets import (
 )
 
 APP_NAME = "BT Phone"
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.4.0"
 GITHUB_REPO = "RixusDev/bt-phone"
 GITHUB_API_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 SERVER_NAME = "bt-phone-single-instance-v1"
@@ -148,6 +152,101 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "notif_incoming_title": "Chamada recebida",
         "notif_incoming_body": "{caller} está ligando para o seu celular.",
         "unknown_number": "Número desconhecido",
+        "btn_help_tooltip": "Ajuda e Diagnóstico",
+        "tray_help": "Ajuda e Diagnóstico",
+        "help_window_title": "{app} — Ajuda e Diagnóstico",
+        "help_tab_diag": "Diagnóstico",
+        "help_tab_guide": "Como configurar",
+        "help_btn_retest": "Testar novamente",
+        "help_btn_close": "Fechar",
+        "help_summary_ok": "Tudo certo! Todos os requisitos estão funcionando.",
+        "help_summary_warn": "Quase pronto — veja os avisos abaixo para liberar tudo.",
+        "help_summary_err": "Encontramos {count} problema(s). Veja como resolver abaixo.",
+        "diag_pw_name": "Serviço PipeWire Telephony",
+        "diag_pw_ok": "Ativo no D-Bus da sessão (org.pipewire.Telephony).",
+        "diag_pw_err": "Serviço org.pipewire.Telephony não encontrado.",
+        "diag_pw_fix": "Requer PipeWire 1.4+ e WirePlumber 0.5+ com perfil Bluetooth hfp_hf ativo. Tente: systemctl --user restart pipewire wireplumber",
+        "diag_bt_name": "Adaptador Bluetooth e perfil Handsfree",
+        "diag_bt_ok": "Adaptador ligado e anunciando o perfil Handsfree (HFP).",
+        "diag_bt_off": "O adaptador Bluetooth está desligado ou não foi encontrado.",
+        "diag_bt_off_fix": "Ligue o Bluetooth nas Configurações do Sistema ou verifique se o adaptador USB Bluetooth está conectado.",
+        "diag_bt_nohfp": "Bluetooth ligado, mas o perfil Handsfree (0000111e) não está anunciado.",
+        "diag_bt_nohfp_fix": "Reinicie o WirePlumber (systemctl --user restart wireplumber) e confira se o PipeWire 1.4+ está instalado.",
+        "diag_phone_name": "Celular conectado (Chamadas HFP)",
+        "diag_phone_ok": "Conectado a: {name}.",
+        "diag_phone_warn": "Nenhum celular conectado para chamadas no momento.",
+        "diag_phone_fix": "Pareie o celular no Bluetooth do PC e ative 'Chamadas telefônicas' nas configurações Bluetooth de '{host}' no celular.",
+        "diag_obex_name": "Serviço BlueZ OBEX (Contatos e Recentes)",
+        "diag_obex_ok": "Serviço org.bluez.obex ativo.",
+        "diag_obex_err": "Serviço org.bluez.obex não está rodando.",
+        "diag_obex_fix": "Instale bluez-obex e ative o serviço: systemctl --user enable --now obex",
+        "diag_pbap_name": "Permissão de Contatos e Recentes (PBAP)",
+        "diag_pbap_ok": "{contacts} contato(s) e {history} chamada(s) recente(s) em memória.",
+        "diag_pbap_wait": "Aguardando conectar um celular para testar contatos.",
+        "diag_pbap_warn": "Nenhum contato/histórico carregado ainda.",
+        "diag_pbap_fix": "No Android: Bluetooth → engrenagem de '{host}' → ative 'Acesso a contatos'. No iPhone: Ajustes → Bluetooth → (i) → ative 'Sincronizar Contatos'. Depois clique em Atualizar.",
+        "diag_audio_name": "Controle de áudio (Mudo e troca PC ↔ Celular)",
+        "diag_audio_ok": "wpctl e pactl disponíveis.",
+        "diag_audio_warn": "Ferramenta(s) ausente(s): {missing}.",
+        "diag_audio_fix": "Instale wireplumber (wpctl) e pipewire-pulse / libpulse (pactl) para usar Mudo e alternar áudio PC ↔ Celular.",
+        "diag_kdec_name": "KDE Connect (opcional — SMS, bateria e arquivos)",
+        "diag_kdec_disabled": "Integração desativada (você pode ativar pelo menu da bandeja).",
+        "diag_kdec_ok": "Conectado a {name} via Wi-Fi (bateria: {battery}).",
+        "diag_kdec_no_dev": "KDE Connect ativo, mas nenhum celular pareado está acessível no Wi-Fi.",
+        "diag_kdec_no_dev_fix": "Abra o app KDE Connect no celular e no PC na mesma rede Wi-Fi para parear.",
+        "diag_kdec_err": "Serviço org.kde.kdeconnect não encontrado.",
+        "diag_kdec_fix": "Instale o KDE Connect (ex.: sudo pacman -S kdeconnect) e abra o aplicativo para ativar o daemon.",
+        "tab_kdeconnect": "KDE Connect",
+        "tray_kdec_toggle": "Integração KDE Connect",
+        "kdec_title_none": "Nenhum celular no KDE Connect",
+        "kdec_sub_offline": "Abra o KDE Connect no celular na mesma rede Wi-Fi.",
+        "kdec_sub_missing": "KDE Connect não está rodando neste PC.",
+        "kdec_battery_charging": "🔋 {pct}% • Carregando",
+        "kdec_battery": "🔋 {pct}%",
+        "kdec_battery_unknown": "Conectado via Wi-Fi",
+        "kdec_btn_sms": "💬  Abrir SMS",
+        "kdec_btn_ring": "🔔  Tocar celular",
+        "kdec_btn_file": "📎  Enviar arquivo",
+        "kdec_btn_ping": "📡  Enviar Ping",
+        "kdec_btn_app": "⚙️  Abrir KDE Connect",
+        "kdec_btn_disable": "Desativar esta aba",
+        "kdec_btn_enable_app": "Ativar KDE Connect",
+        "kdec_btn_disable_app": "Desativar KDE Connect",
+        "kdec_msg_ring": "Tocando o celular ({name})...",
+        "kdec_msg_ping": "Ping enviado para {name}!",
+        "kdec_msg_file": "Arquivo '{fname}' enviado para {name}!",
+        "kdec_msg_err": "Erro no KDE Connect: {err}",
+        "kdec_file_dialog": "Escolher arquivo para enviar ao celular",
+        "guide_html": (
+            "<h3 style='color:#93c5fd; margin-top:0;'>1. Permissões no Android</h3>"
+            "<p>Pareie o celular com o PC (<b>{host}</b>). Depois, no celular, abra "
+            "<b>Configurações → Bluetooth</b>, toque na <b>engrenagem</b> ao lado de <b>{host}</b> e ajuste:</p>"
+            "<ul>"
+            "<li><b>Chamadas telefônicas:</b> <span style='color:#4ade80;'>ATIVADO</span> (obrigatório para atender e discar)</li>"
+            "<li><b>Acesso a contatos:</b> <span style='color:#4ade80;'>ATIVADO</span> (para abas Contatos, Recentes e identificador de chamadas)</li>"
+            "<li><b>Áudio de mídia:</b> <span style='color:#fbbf24;'>DESATIVADO</span> (recomendado, para continuar ouvindo vídeos e músicas no celular)</li>"
+            "</ul>"
+            "<h3 style='color:#93c5fd;'>2. Permissões no iPhone (iOS)</h3>"
+            "<p>Pareie o iPhone com <b>{host}</b>. Em <b>Ajustes → Bluetooth</b>, toque no ícone <b>(i)</b> ao lado de <b>{host}</b>:</p>"
+            "<ul>"
+            "<li><b>Sincronizar Contatos:</b> <span style='color:#4ade80;'>ATIVADO</span> (marque Recentes e Todos os Contatos)</li>"
+            "<li>Ligações (HFP) já funcionam automaticamente após o pareamento.</li>"
+            "</ul>"
+            "<h3 style='color:#93c5fd;'>3. Como funciona o áudio inteligente</h3>"
+            "<ul>"
+            "<li>Se você <b>atender no celular</b>, o áudio continua no celular.</li>"
+            "<li>Se você <b>atender ou ligar pelo PC</b>, o áudio vai para o fone/microfone do PC.</li>"
+            "<li>Durante qualquer chamada, use o botão no popup para trocar entre <b>PC ↔ Celular</b>.</li>"
+            "</ul>"
+            "<h3 style='color:#93c5fd;'>4. Integração opcional com KDE Connect</h3>"
+            "<p>Se o <b>KDE Connect</b> estiver instalado e pareado na mesma rede Wi-Fi, a aba <b>KDE Connect</b> "
+            "mostra a bateria do celular e dá acesso rápido a <b>SMS, Tocar celular, Enviar arquivo e Ping</b>. "
+            "Você pode ativar ou desativar essa aba a qualquer momento pelo menu da bandeja.</p>"
+            "<h3 style='color:#93c5fd;'>5. Privacidade e Inicialização</h3>"
+            "<p>Contatos e histórico ficam <b>apenas em memória RAM</b> e somem ao desconectar. "
+            "Para iniciar minimizado com o PC no KDE Plasma, adicione o AppImage em "
+            "<b>Configurações do Sistema → Inicialização automática</b> com o argumento <code>--minimized</code>.</p>"
+        ),
     },
     "en": {
         "bt_phone_default": "Bluetooth Phone",
@@ -238,6 +337,101 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "notif_incoming_title": "Incoming call",
         "notif_incoming_body": "{caller} is calling your phone.",
         "unknown_number": "Unknown number",
+        "btn_help_tooltip": "Help & Diagnostics",
+        "tray_help": "Help & Diagnostics",
+        "help_window_title": "{app} — Help & Diagnostics",
+        "help_tab_diag": "Diagnostics",
+        "help_tab_guide": "Setup Guide",
+        "help_btn_retest": "Run checks again",
+        "help_btn_close": "Close",
+        "help_summary_ok": "All good! Every requirement is working properly.",
+        "help_summary_warn": "Almost ready — check the warnings below to enable everything.",
+        "help_summary_err": "Found {count} issue(s). See how to fix them below.",
+        "diag_pw_name": "PipeWire Telephony Service",
+        "diag_pw_ok": "Active on session D-Bus (org.pipewire.Telephony).",
+        "diag_pw_err": "org.pipewire.Telephony service not found.",
+        "diag_pw_fix": "Requires PipeWire 1.4+ and WirePlumber 0.5+ with Bluetooth hfp_hf enabled. Try: systemctl --user restart pipewire wireplumber",
+        "diag_bt_name": "Bluetooth Adapter & Handsfree Profile",
+        "diag_bt_ok": "Adapter is powered on and advertising Handsfree (HFP).",
+        "diag_bt_off": "Bluetooth adapter is turned off or not found.",
+        "diag_bt_off_fix": "Turn on Bluetooth in System Settings or check your USB Bluetooth dongle.",
+        "diag_bt_nohfp": "Bluetooth is on, but Handsfree profile (0000111e) is not advertised.",
+        "diag_bt_nohfp_fix": "Restart WirePlumber (systemctl --user restart wireplumber) and verify PipeWire 1.4+ is installed.",
+        "diag_phone_name": "Connected Phone (HFP Calls)",
+        "diag_phone_ok": "Connected to: {name}.",
+        "diag_phone_warn": "No phone connected for calls right now.",
+        "diag_phone_fix": "Pair your phone over Bluetooth and enable 'Phone calls' in your phone's Bluetooth settings for '{host}'.",
+        "diag_obex_name": "BlueZ OBEX Service (Contacts & Recents)",
+        "diag_obex_ok": "org.bluez.obex service is active.",
+        "diag_obex_err": "org.bluez.obex service is not running.",
+        "diag_obex_fix": "Install bluez-obex and enable the service: systemctl --user enable --now obex",
+        "diag_pbap_name": "Contacts & Recents Access (PBAP)",
+        "diag_pbap_ok": "{contacts} contact(s) and {history} recent call(s) in memory.",
+        "diag_pbap_wait": "Connect a phone first to check contacts access.",
+        "diag_pbap_warn": "No contacts or call history loaded yet.",
+        "diag_pbap_fix": "Android: Bluetooth → gear next to '{host}' → enable 'Contact sharing/access'. iPhone: Settings → Bluetooth → (i) → enable 'Sync Contacts'. Then click Refresh.",
+        "diag_audio_name": "Audio Control (Mute & PC ↔ Phone switch)",
+        "diag_audio_ok": "wpctl and pactl are available.",
+        "diag_audio_warn": "Missing tool(s): {missing}.",
+        "diag_audio_fix": "Install wireplumber (wpctl) and pipewire-pulse / libpulse (pactl) for Mute and PC ↔ Phone audio switching.",
+        "diag_kdec_name": "KDE Connect (optional — SMS, battery & files)",
+        "diag_kdec_disabled": "Integration disabled (you can enable it from the system tray menu).",
+        "diag_kdec_ok": "Connected to {name} over Wi-Fi (battery: {battery}).",
+        "diag_kdec_no_dev": "KDE Connect is running, but no paired phone is reachable over Wi-Fi.",
+        "diag_kdec_no_dev_fix": "Open the KDE Connect app on your phone and PC on the same Wi-Fi network to pair.",
+        "diag_kdec_err": "org.kde.kdeconnect service not found.",
+        "diag_kdec_fix": "Install KDE Connect (e.g. sudo pacman -S kdeconnect) and launch it to start the daemon.",
+        "tab_kdeconnect": "KDE Connect",
+        "tray_kdec_toggle": "KDE Connect Integration",
+        "kdec_title_none": "No phone on KDE Connect",
+        "kdec_sub_offline": "Open KDE Connect on your phone on the same Wi-Fi network.",
+        "kdec_sub_missing": "KDE Connect is not running on this PC.",
+        "kdec_battery_charging": "🔋 {pct}% • Charging",
+        "kdec_battery": "🔋 {pct}%",
+        "kdec_battery_unknown": "Connected via Wi-Fi",
+        "kdec_btn_sms": "💬  Open SMS",
+        "kdec_btn_ring": "🔔  Ring phone",
+        "kdec_btn_file": "📎  Send file",
+        "kdec_btn_ping": "📡  Send Ping",
+        "kdec_btn_app": "⚙️  Open KDE Connect",
+        "kdec_btn_disable": "Disable this tab",
+        "kdec_btn_enable_app": "Enable KDE Connect",
+        "kdec_btn_disable_app": "Disable KDE Connect",
+        "kdec_msg_ring": "Ringing phone ({name})...",
+        "kdec_msg_ping": "Ping sent to {name}!",
+        "kdec_msg_file": "File '{fname}' sent to {name}!",
+        "kdec_msg_err": "KDE Connect error: {err}",
+        "kdec_file_dialog": "Choose file to send to phone",
+        "guide_html": (
+            "<h3 style='color:#93c5fd; margin-top:0;'>1. Android Permissions</h3>"
+            "<p>Pair your phone with your PC (<b>{host}</b>). Then on your phone open "
+            "<b>Settings → Bluetooth</b>, tap the <b>gear icon</b> next to <b>{host}</b> and set:</p>"
+            "<ul>"
+            "<li><b>Phone calls:</b> <span style='color:#4ade80;'>ON</span> (required to answer and place calls)</li>"
+            "<li><b>Contact access / sharing:</b> <span style='color:#4ade80;'>ON</span> (for Contacts, Recents, and caller ID)</li>"
+            "<li><b>Media audio:</b> <span style='color:#fbbf24;'>OFF</span> (recommended so videos/music keep playing on your phone)</li>"
+            "</ul>"
+            "<h3 style='color:#93c5fd;'>2. iPhone (iOS) Permissions</h3>"
+            "<p>Pair your iPhone with <b>{host}</b>. In <b>Settings → Bluetooth</b>, tap the <b>(i)</b> icon next to <b>{host}</b>:</p>"
+            "<ul>"
+            "<li><b>Sync Contacts:</b> <span style='color:#4ade80;'>ON</span> (enable Recents and All Contacts)</li>"
+            "<li>Phone calls (HFP) work automatically once paired.</li>"
+            "</ul>"
+            "<h3 style='color:#93c5fd;'>3. Smart Audio Routing</h3>"
+            "<ul>"
+            "<li>If you <b>answer on your phone</b>, audio stays on your phone.</li>"
+            "<li>If you <b>answer or dial from your PC</b>, audio routes to your PC headset/mic.</li>"
+            "<li>Mid-call, use the popup button to switch <b>PC ↔ Phone</b> anytime.</li>"
+            "</ul>"
+            "<h3 style='color:#93c5fd;'>4. Optional KDE Connect Integration</h3>"
+            "<p>If <b>KDE Connect</b> is installed and paired on the same Wi-Fi network, the optional <b>KDE Connect</b> "
+            "tab shows phone battery and quick actions for <b>SMS, Ring phone, Send file, and Ping</b>. "
+            "You can toggle this tab on or off anytime from the system tray menu.</p>"
+            "<h3 style='color:#93c5fd;'>5. Privacy & Autostart</h3>"
+            "<p>Contacts and call history live <b>in RAM only</b> and are cleared on disconnect. "
+            "To start minimized on KDE Plasma login, add the AppImage in "
+            "<b>System Settings → Autostart</b> with the <code>--minimized</code> argument.</p>"
+        ),
     },
 }
 
@@ -426,10 +620,10 @@ QTabWidget::pane {
 QTabBar::tab {
     background-color: #242832;
     color: #9ca3af;
-    padding: 8px 14px;
+    padding: 8px 11px;
     border-top-left-radius: 8px;
     border-top-right-radius: 8px;
-    margin-right: 4px;
+    margin-right: 3px;
     font-weight: 600;
 }
 QTabBar::tab:selected {
@@ -1052,6 +1246,112 @@ def open_bluetooth_settings() -> None:
             return
         except FileNotFoundError:
             continue
+
+
+def open_kdeconnect_app() -> None:
+    for cmd in (
+        ["kdeconnect-app"],
+        ["kcmshell6", "kcm_kdeconnect"],
+        ["systemsettings", "kcm_kdeconnect"],
+    ):
+        try:
+            subprocess.Popen(
+                cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+            )
+            return
+        except FileNotFoundError:
+            continue
+
+
+def open_kdeconnect_sms(device_id: str = "") -> None:
+    cmd = ["kdeconnect-sms"]
+    if device_id:
+        cmd += ["--device", device_id]
+    try:
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except FileNotFoundError:
+        open_kdeconnect_app()
+
+
+class KDEConnectClient:
+    """Integração leve e opcional com org.kde.kdeconnect via D-Bus."""
+
+    BUS_NAME = "org.kde.kdeconnect"
+
+    def __init__(self, bus=None):
+        self.bus = bus
+
+    def is_running(self) -> bool:
+        if not self.bus:
+            return False
+        try:
+            obj = self.bus.get_object("org.freedesktop.DBus", "/org/freedesktop/DBus")
+            iface = dbus.Interface(obj, "org.freedesktop.DBus")
+            return bool(iface.NameHasOwner(self.BUS_NAME))
+        except Exception:
+            return False
+
+    def get_primary_device(self) -> dict | None:
+        if not self.is_running():
+            return None
+        try:
+            daemon = dbus.Interface(
+                self.bus.get_object(self.BUS_NAME, "/modules/kdeconnect"),
+                "org.kde.kdeconnect.daemon",
+            )
+            ids = list(daemon.devices(dbus.Boolean(True), dbus.Boolean(True)))
+            if not ids:
+                return None
+            dev_id = str(ids[0])
+            dev_obj = self.bus.get_object(
+                self.BUS_NAME, f"/modules/kdeconnect/devices/{dev_id}"
+            )
+            props = dbus.Interface(dev_obj, IFACE_PROPS)
+            name = str(props.Get("org.kde.kdeconnect.device", "name"))
+            charge = None
+            charging = False
+            try:
+                bat_obj = self.bus.get_object(
+                    self.BUS_NAME, f"/modules/kdeconnect/devices/{dev_id}/battery"
+                )
+                bprops = dbus.Interface(bat_obj, IFACE_PROPS)
+                c_val = int(bprops.Get("org.kde.kdeconnect.device.battery", "charge"))
+                if c_val >= 0:
+                    charge = c_val
+                charging = bool(
+                    bprops.Get("org.kde.kdeconnect.device.battery", "isCharging")
+                )
+            except Exception:
+                pass
+            return {
+                "id": dev_id,
+                "name": name,
+                "charge": charge,
+                "charging": charging,
+            }
+        except Exception:
+            return None
+
+    def ring(self, dev_id: str) -> None:
+        obj = self.bus.get_object(
+            self.BUS_NAME, f"/modules/kdeconnect/devices/{dev_id}/findmyphone"
+        )
+        dbus.Interface(obj, "org.kde.kdeconnect.device.findmyphone").ring()
+
+    def ping(self, dev_id: str) -> None:
+        obj = self.bus.get_object(
+            self.BUS_NAME, f"/modules/kdeconnect/devices/{dev_id}/ping"
+        )
+        dbus.Interface(obj, "org.kde.kdeconnect.device.ping").sendPing()
+
+    def share_file(self, dev_id: str, file_path: str) -> None:
+        obj = self.bus.get_object(
+            self.BUS_NAME, f"/modules/kdeconnect/devices/{dev_id}/share"
+        )
+        url = QUrl.fromLocalFile(file_path).toString()
+        dbus.Interface(obj, "org.kde.kdeconnect.device.share").shareUrl(
+            dbus.String(url)
+        )
 
 
 class TelephonyBackend(QObject):
@@ -1866,11 +2166,359 @@ class CallPopupWindow(QWidget):
             self.backend.hangup_all()
 
 
+def run_diagnostics(backend: TelephonyBackend, kdeconnect_enabled: bool = False) -> list[dict]:
+    """Executa verificações ao vivo de PipeWire, BlueZ, HFP, OBEX, PBAP e áudio."""
+    results: list[dict] = []
+    host = socket.gethostname() or tr("your_pc")
+
+    # 1. PipeWire Telephony D-Bus service
+    pw_ok = False
+    try:
+        dbus_obj = backend.bus.get_object("org.freedesktop.DBus", "/org/freedesktop/DBus")
+        dbus_iface = dbus.Interface(dbus_obj, "org.freedesktop.DBus")
+        pw_ok = bool(dbus_iface.NameHasOwner(TELEPHONY_BUS_NAME))
+    except Exception:
+        pw_ok = False
+    results.append({
+        "name": tr("diag_pw_name"),
+        "status": "ok" if pw_ok else "error",
+        "detail": tr("diag_pw_ok") if pw_ok else tr("diag_pw_err"),
+        "fix": "" if pw_ok else tr("diag_pw_fix"),
+    })
+
+    # 2. Bluetooth adapter powered & Handsfree UUID advertised
+    bt_powered = False
+    bt_hfp = False
+    try:
+        if backend.sys_bus:
+            bz = backend.sys_bus.get_object("org.bluez", "/")
+            mgr = dbus.Interface(bz, IFACE_OBJ_MGR)
+            objs = mgr.GetManagedObjects()
+            for _, ifaces in objs.items():
+                adapter = ifaces.get("org.bluez.Adapter1")
+                if adapter:
+                    if bool(adapter.get("Powered", False)):
+                        bt_powered = True
+                        uuids = [str(u).lower() for u in (adapter.get("UUIDs") or [])]
+                        if any("0000111e" in u for u in uuids):
+                            bt_hfp = True
+                        break
+    except Exception:
+        pass
+    if bt_powered and bt_hfp:
+        results.append({
+            "name": tr("diag_bt_name"),
+            "status": "ok",
+            "detail": tr("diag_bt_ok"),
+            "fix": "",
+        })
+    elif bt_powered:
+        results.append({
+            "name": tr("diag_bt_name"),
+            "status": "error",
+            "detail": tr("diag_bt_nohfp"),
+            "fix": tr("diag_bt_nohfp_fix"),
+        })
+    else:
+        results.append({
+            "name": tr("diag_bt_name"),
+            "status": "error",
+            "detail": tr("diag_bt_off"),
+            "fix": tr("diag_bt_off_fix"),
+        })
+
+    # 3. Connected phone (HFP)
+    gw = backend.primary_gateway()
+    if gw and gw in backend.gateways:
+        pname = backend.gateways[gw].get("name") or backend.gateways[gw].get("address") or tr("bt_phone_default")
+        results.append({
+            "name": tr("diag_phone_name"),
+            "status": "ok",
+            "detail": tr("diag_phone_ok", name=pname),
+            "fix": "",
+        })
+    else:
+        results.append({
+            "name": tr("diag_phone_name"),
+            "status": "warn",
+            "detail": tr("diag_phone_warn"),
+            "fix": tr("diag_phone_fix", host=host),
+        })
+
+    # 4. BlueZ OBEX (PBAP)
+    obex_ok = False
+    try:
+        dbus_obj = backend.bus.get_object("org.freedesktop.DBus", "/org/freedesktop/DBus")
+        dbus_iface = dbus.Interface(dbus_obj, "org.freedesktop.DBus")
+        obex_ok = bool(dbus_iface.NameHasOwner("org.bluez.obex"))
+        if not obex_ok:
+            activatable = [str(n) for n in dbus_iface.ListActivatableNames()]
+            obex_ok = "org.bluez.obex" in activatable
+    except Exception:
+        obex_ok = False
+    results.append({
+        "name": tr("diag_obex_name"),
+        "status": "ok" if obex_ok else "error",
+        "detail": tr("diag_obex_ok") if obex_ok else tr("diag_obex_err"),
+        "fix": "" if obex_ok else tr("diag_obex_fix"),
+    })
+
+    # 5. Contacts & Recents access (PBAP)
+    if not gw:
+        results.append({
+            "name": tr("diag_pbap_name"),
+            "status": "warn",
+            "detail": tr("diag_pbap_wait"),
+            "fix": "",
+        })
+    elif backend.contacts or backend.history:
+        results.append({
+            "name": tr("diag_pbap_name"),
+            "status": "ok",
+            "detail": tr("diag_pbap_ok", contacts=len(backend.contacts), history=len(backend.history)),
+            "fix": "",
+        })
+    else:
+        results.append({
+            "name": tr("diag_pbap_name"),
+            "status": "warn",
+            "detail": tr("diag_pbap_warn"),
+            "fix": tr("diag_pbap_fix", host=host),
+        })
+
+    # 6. Audio control tools (wpctl & pactl)
+    missing = [tool for tool in ("wpctl", "pactl") if not shutil.which(tool)]
+    if not missing:
+        results.append({
+            "name": tr("diag_audio_name"),
+            "status": "ok",
+            "detail": tr("diag_audio_ok"),
+            "fix": "",
+        })
+    else:
+        results.append({
+            "name": tr("diag_audio_name"),
+            "status": "warn",
+            "detail": tr("diag_audio_warn", missing=", ".join(missing)),
+            "fix": tr("diag_audio_fix"),
+        })
+
+    # 7. Optional KDE Connect integration
+    if not kdeconnect_enabled:
+        results.append({
+            "name": tr("diag_kdec_name"),
+            "status": "ok",
+            "detail": tr("diag_kdec_disabled"),
+            "fix": "",
+        })
+    else:
+        kdec = KDEConnectClient(getattr(backend, "bus", None))
+        if not kdec.is_running():
+            results.append({
+                "name": tr("diag_kdec_name"),
+                "status": "error",
+                "detail": tr("diag_kdec_err"),
+                "fix": tr("diag_kdec_fix"),
+            })
+        else:
+            dev = kdec.get_primary_device()
+            if dev:
+                bat = f"{dev['charge']}%" if dev.get("charge") is not None else "—"
+                results.append({
+                    "name": tr("diag_kdec_name"),
+                    "status": "ok",
+                    "detail": tr("diag_kdec_ok", name=dev["name"], battery=bat),
+                    "fix": "",
+                })
+            else:
+                results.append({
+                    "name": tr("diag_kdec_name"),
+                    "status": "warn",
+                    "detail": tr("diag_kdec_no_dev"),
+                    "fix": tr("diag_kdec_no_dev_fix"),
+                })
+
+    return results
+
+
+class HelpDiagnosticDialog(QDialog):
+    """Janela de Ajuda + Diagnóstico automático (bilíngue PT/EN)."""
+
+    kdeconnect_toggle_requested = pyqtSignal(bool)
+
+    def __init__(self, backend: TelephonyBackend, parent=None, kdeconnect_getter=None):
+        super().__init__(parent)
+        self.backend = backend
+        self._kdeconnect_getter = kdeconnect_getter or (lambda: False)
+        self.setWindowIcon(make_phone_icon())
+        self.setMinimumSize(460, 520)
+        self.resize(480, 560)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(10)
+
+        self.tabs = QTabWidget()
+        layout.addWidget(self.tabs)
+
+        # --- Tab 1: Diagnostics ---
+        diag_tab = QWidget()
+        dl = QVBoxLayout(diag_tab)
+        dl.setContentsMargins(4, 10, 4, 4)
+        dl.setSpacing(8)
+
+        self.summary_label = QLabel("")
+        self.summary_label.setWordWrap(True)
+        self.summary_label.setStyleSheet(
+            "padding: 8px 10px; border-radius: 8px; background-color: #242832; font-weight: 600;"
+        )
+        dl.addWidget(self.summary_label)
+
+        self.diag_scroll = QScrollArea()
+        self.diag_scroll.setWidgetResizable(True)
+        self.diag_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.diag_container = QWidget()
+        self.diag_list_layout = QVBoxLayout(self.diag_container)
+        self.diag_list_layout.setContentsMargins(0, 0, 4, 0)
+        self.diag_list_layout.setSpacing(8)
+        self.diag_scroll.setWidget(self.diag_container)
+        dl.addWidget(self.diag_scroll)
+
+        self.tabs.addTab(diag_tab, tr("help_tab_diag"))
+
+        # --- Tab 2: Setup Guide ---
+        guide_tab = QWidget()
+        gl = QVBoxLayout(guide_tab)
+        gl.setContentsMargins(4, 10, 4, 4)
+
+        guide_scroll = QScrollArea()
+        guide_scroll.setWidgetResizable(True)
+        guide_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.guide_label = QLabel("")
+        self.guide_label.setWordWrap(True)
+        self.guide_label.setTextFormat(Qt.TextFormat.RichText)
+        self.guide_label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.guide_label.setStyleSheet(
+            "background-color: #242832; border: 1px solid #323846; border-radius: 10px; padding: 14px; line-height: 1.4;"
+        )
+        guide_scroll.setWidget(self.guide_label)
+        gl.addWidget(guide_scroll)
+
+        self.tabs.addTab(guide_tab, tr("help_tab_guide"))
+
+        # Bottom buttons
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(8)
+        self.btn_retest = QPushButton(tr("help_btn_retest"))
+        self.btn_retest.setObjectName("linkBtn")
+        self.btn_retest.clicked.connect(self.refresh_diagnostics)
+        btn_row.addWidget(self.btn_retest)
+
+        self.btn_toggle_kdec = QPushButton("")
+        self.btn_toggle_kdec.clicked.connect(self._on_toggle_kdec_clicked)
+        btn_row.addWidget(self.btn_toggle_kdec)
+
+        btn_row.addStretch()
+
+        self.btn_close = QPushButton(tr("help_btn_close"))
+        self.btn_close.clicked.connect(self.accept)
+        btn_row.addWidget(self.btn_close)
+        layout.addLayout(btn_row)
+
+        self.retranslate_ui()
+
+    def _on_toggle_kdec_clicked(self) -> None:
+        self.kdeconnect_toggle_requested.emit(not bool(self._kdeconnect_getter()))
+
+    def _update_kdec_toggle_btn(self) -> None:
+        enabled = bool(self._kdeconnect_getter())
+        self.btn_toggle_kdec.setText(
+            tr("kdec_btn_disable_app") if enabled else tr("kdec_btn_enable_app")
+        )
+
+    def retranslate_ui(self) -> None:
+        self.setWindowTitle(tr("help_window_title", app=APP_NAME))
+        self.tabs.setTabText(0, tr("help_tab_diag"))
+        self.tabs.setTabText(1, tr("help_tab_guide"))
+        self.btn_retest.setText(tr("help_btn_retest"))
+        self.btn_close.setText(tr("help_btn_close"))
+        self._update_kdec_toggle_btn()
+        host = socket.gethostname() or tr("your_pc")
+        self.guide_label.setText(tr("guide_html", host=host))
+        self.refresh_diagnostics()
+
+    def refresh_diagnostics(self) -> None:
+        self._update_kdec_toggle_btn()
+        while self.diag_list_layout.count():
+            item = self.diag_list_layout.takeAt(0)
+            w = item.widget()
+            if w:
+                w.deleteLater()
+
+        checks = run_diagnostics(self.backend, bool(self._kdeconnect_getter()))
+        err_count = sum(1 for c in checks if c["status"] == "error")
+        warn_count = sum(1 for c in checks if c["status"] == "warn")
+
+        if err_count > 0:
+            self.summary_label.setText(tr("help_summary_err", count=err_count))
+            self.summary_label.setStyleSheet(
+                "padding: 8px 10px; border-radius: 8px; background-color: #450a0a; border: 1px solid #ef4444; color: #fecaca; font-weight: 600;"
+            )
+        elif warn_count > 0:
+            self.summary_label.setText(tr("help_summary_warn"))
+            self.summary_label.setStyleSheet(
+                "padding: 8px 10px; border-radius: 8px; background-color: #451a03; border: 1px solid #f59e0b; color: #fde68a; font-weight: 600;"
+            )
+        else:
+            self.summary_label.setText(tr("help_summary_ok"))
+            self.summary_label.setStyleSheet(
+                "padding: 8px 10px; border-radius: 8px; background-color: #14532d; border: 1px solid #22c55e; color: #dcfce7; font-weight: 600;"
+            )
+
+        for c in checks:
+            card = QFrame()
+            card.setObjectName("card")
+            cl = QVBoxLayout(card)
+            cl.setContentsMargins(12, 10, 12, 10)
+            cl.setSpacing(4)
+
+            if c["status"] == "ok":
+                icon_txt, title_color = "✅", "#4ade80"
+            elif c["status"] == "warn":
+                icon_txt, title_color = "⚠️", "#fbbf24"
+            else:
+                icon_txt, title_color = "❌", "#f87171"
+
+            title = QLabel(f"{icon_txt}  {c['name']}")
+            title.setWordWrap(True)
+            title.setStyleSheet(f"color: {title_color}; font-weight: 700; font-size: 13px; background: transparent;")
+            cl.addWidget(title)
+
+            detail = QLabel(c["detail"])
+            detail.setWordWrap(True)
+            detail.setStyleSheet("color: #d1d5db; font-size: 12px; background: transparent;")
+            cl.addWidget(detail)
+
+            if c.get("fix"):
+                fix = QLabel(c["fix"])
+                fix.setWordWrap(True)
+                fix.setStyleSheet(
+                    "color: #93c5fd; font-size: 11.5px; background: transparent; margin-top: 2px;"
+                )
+                cl.addWidget(fix)
+
+            self.diag_list_layout.addWidget(card)
+
+        self.diag_list_layout.addStretch()
+
+
 class DialerWindow(QMainWindow):
     """Janela principal: discador + contatos em memória + recentes do celular em memória."""
 
     update_requested = pyqtSignal()
     restart_requested = pyqtSignal()
+    help_requested = pyqtSignal()
+    kdeconnect_toggle_requested = pyqtSignal(bool)
 
     def __init__(self, backend: TelephonyBackend):
         super().__init__()
@@ -1878,10 +2526,13 @@ class DialerWindow(QMainWindow):
         self.force_quit = False
         self._all_contacts: list[dict] = []
         self._all_history: list[dict] = []
+        self._kdec_client = KDEConnectClient(getattr(backend, "bus", None))
+        self._kdec_device: dict | None = None
+        self._kdec_enabled: bool = False
 
         self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}")
         self.setWindowIcon(make_phone_icon())
-        self.setFixedWidth(370)
+        self.setFixedWidth(390)
         self.setMinimumHeight(575)
 
         central = QWidget()
@@ -1912,6 +2563,13 @@ class DialerWindow(QMainWindow):
         self.btn_bt.setObjectName("linkBtn")
         self.btn_bt.clicked.connect(open_bluetooth_settings)
         sl.addWidget(self.btn_bt)
+
+        self.btn_help = QPushButton("?")
+        self.btn_help.setObjectName("linkBtn")
+        self.btn_help.setFixedWidth(30)
+        self.btn_help.setToolTip(tr("btn_help_tooltip"))
+        self.btn_help.clicked.connect(self.help_requested.emit)
+        sl.addWidget(self.btn_help)
 
         layout.addWidget(status_frame)
 
@@ -2106,6 +2764,87 @@ class DialerWindow(QMainWindow):
         hl.addWidget(self.btn_call_history)
 
         self.tabs.addTab(hist_tab, tr("tab_recents"))
+
+        # --- Aba 4 (opcional): KDE Connect ---
+        self.kdec_tab = QWidget()
+        kl = QVBoxLayout(self.kdec_tab)
+        kl.setContentsMargins(4, 10, 4, 4)
+        kl.setSpacing(10)
+
+        kdec_card = QFrame()
+        kdec_card.setObjectName("card")
+        kcl = QHBoxLayout(kdec_card)
+        kcl.setContentsMargins(12, 10, 10, 10)
+        kcl.setSpacing(8)
+
+        kdec_info = QVBoxLayout()
+        kdec_info.setSpacing(2)
+        self.kdec_name_label = QLabel(tr("kdec_title_none"))
+        self.kdec_name_label.setStyleSheet(
+            "color: #ffffff; font-weight: 700; font-size: 14px; background: transparent;"
+        )
+        kdec_info.addWidget(self.kdec_name_label)
+
+        self.kdec_sub_label = QLabel(tr("kdec_sub_offline"))
+        self.kdec_sub_label.setWordWrap(True)
+        self.kdec_sub_label.setStyleSheet(
+            "color: #9ca3af; font-size: 12px; background: transparent;"
+        )
+        kdec_info.addWidget(self.kdec_sub_label)
+        kcl.addLayout(kdec_info, 1)
+
+        self.btn_kdec_refresh = QPushButton(tr("btn_refresh"))
+        self.btn_kdec_refresh.setObjectName("linkBtn")
+        self.btn_kdec_refresh.clicked.connect(self.refresh_kdeconnect)
+        kcl.addWidget(self.btn_kdec_refresh)
+        kl.addWidget(kdec_card)
+
+        kdec_grid = QGridLayout()
+        kdec_grid.setSpacing(8)
+
+        self.btn_kdec_sms = QPushButton(tr("kdec_btn_sms"))
+        self.btn_kdec_sms.setMinimumHeight(46)
+        self.btn_kdec_sms.clicked.connect(self._on_kdec_sms)
+        kdec_grid.addWidget(self.btn_kdec_sms, 0, 0)
+
+        self.btn_kdec_ring = QPushButton(tr("kdec_btn_ring"))
+        self.btn_kdec_ring.setMinimumHeight(46)
+        self.btn_kdec_ring.clicked.connect(self._on_kdec_ring)
+        kdec_grid.addWidget(self.btn_kdec_ring, 0, 1)
+
+        self.btn_kdec_file = QPushButton(tr("kdec_btn_file"))
+        self.btn_kdec_file.setMinimumHeight(46)
+        self.btn_kdec_file.clicked.connect(self._on_kdec_file)
+        kdec_grid.addWidget(self.btn_kdec_file, 1, 0)
+
+        self.btn_kdec_ping = QPushButton(tr("kdec_btn_ping"))
+        self.btn_kdec_ping.setMinimumHeight(46)
+        self.btn_kdec_ping.clicked.connect(self._on_kdec_ping)
+        kdec_grid.addWidget(self.btn_kdec_ping, 1, 1)
+        kl.addLayout(kdec_grid)
+
+        self.btn_kdec_app = QPushButton(tr("kdec_btn_app"))
+        self.btn_kdec_app.setObjectName("linkBtn")
+        self.btn_kdec_app.setMinimumHeight(38)
+        self.btn_kdec_app.clicked.connect(open_kdeconnect_app)
+        kl.addWidget(self.btn_kdec_app)
+
+        self.kdec_feedback = QLabel("")
+        self.kdec_feedback.setWordWrap(True)
+        self.kdec_feedback.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.kdec_feedback.setStyleSheet("color: #86efac; font-size: 12px;")
+        self.kdec_feedback.setVisible(False)
+        kl.addWidget(self.kdec_feedback)
+
+        kl.addStretch()
+
+        self.btn_kdec_disable = QPushButton(tr("kdec_btn_disable"))
+        self.btn_kdec_disable.setStyleSheet("color: #9ca3af; font-size: 11.5px; padding: 6px;")
+        self.btn_kdec_disable.clicked.connect(
+            lambda: self.kdeconnect_toggle_requested.emit(False)
+        )
+        kl.addWidget(self.btn_kdec_disable)
+
         self.tabs.currentChanged.connect(self._on_tab_changed)
 
         self.footer_label = QLabel(tr("footer_tray", ver=APP_VERSION))
@@ -2113,8 +2852,90 @@ class DialerWindow(QMainWindow):
         self.footer_label.setStyleSheet("color: #6b7280; font-size: 11px;")
         layout.addWidget(self.footer_label)
 
+    def set_kdeconnect_enabled(self, enabled: bool) -> None:
+        self._kdec_enabled = enabled
+        idx = self.tabs.indexOf(self.kdec_tab)
+        if enabled and idx == -1:
+            self.tabs.addTab(self.kdec_tab, tr("tab_kdeconnect"))
+            self.refresh_kdeconnect()
+        elif not enabled and idx != -1:
+            self.tabs.removeTab(idx)
+
+    def refresh_kdeconnect(self) -> None:
+        self.kdec_feedback.setVisible(False)
+        if not self._kdec_client.is_running():
+            self._kdec_device = None
+            self.kdec_name_label.setText(tr("kdec_title_none"))
+            self.kdec_sub_label.setText(tr("kdec_sub_missing"))
+            for b in (self.btn_kdec_sms, self.btn_kdec_ring, self.btn_kdec_file, self.btn_kdec_ping):
+                b.setEnabled(False)
+            return
+
+        dev = self._kdec_client.get_primary_device()
+        self._kdec_device = dev
+        if dev:
+            self.kdec_name_label.setText(dev["name"])
+            if dev.get("charge") is not None:
+                key = "kdec_battery_charging" if dev.get("charging") else "kdec_battery"
+                self.kdec_sub_label.setText(tr(key, pct=dev["charge"]))
+            else:
+                self.kdec_sub_label.setText(tr("kdec_battery_unknown"))
+            for b in (self.btn_kdec_sms, self.btn_kdec_ring, self.btn_kdec_file, self.btn_kdec_ping):
+                b.setEnabled(True)
+        else:
+            self.kdec_name_label.setText(tr("kdec_title_none"))
+            self.kdec_sub_label.setText(tr("kdec_sub_offline"))
+            for b in (self.btn_kdec_sms, self.btn_kdec_ring, self.btn_kdec_file, self.btn_kdec_ping):
+                b.setEnabled(False)
+
+    def _show_kdec_msg(self, text: str, is_error: bool = False) -> None:
+        self.kdec_feedback.setStyleSheet(
+            "color: #fca5a5; font-size: 12px;" if is_error else "color: #86efac; font-size: 12px;"
+        )
+        self.kdec_feedback.setText(text)
+        self.kdec_feedback.setVisible(True)
+
+    def _on_kdec_sms(self) -> None:
+        dev_id = self._kdec_device["id"] if self._kdec_device else ""
+        open_kdeconnect_sms(dev_id)
+
+    def _on_kdec_ring(self) -> None:
+        if not self._kdec_device:
+            return
+        try:
+            self._kdec_client.ring(self._kdec_device["id"])
+            self._show_kdec_msg(tr("kdec_msg_ring", name=self._kdec_device["name"]))
+        except Exception as e:
+            self._show_kdec_msg(tr("kdec_msg_err", err=e), is_error=True)
+
+    def _on_kdec_ping(self) -> None:
+        if not self._kdec_device:
+            return
+        try:
+            self._kdec_client.ping(self._kdec_device["id"])
+            self._show_kdec_msg(tr("kdec_msg_ping", name=self._kdec_device["name"]))
+        except Exception as e:
+            self._show_kdec_msg(tr("kdec_msg_err", err=e), is_error=True)
+
+    def _on_kdec_file(self) -> None:
+        if not self._kdec_device:
+            return
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, tr("kdec_file_dialog"), str(Path.home())
+        )
+        if not file_path:
+            return
+        try:
+            self._kdec_client.share_file(self._kdec_device["id"], file_path)
+            self._show_kdec_msg(
+                tr("kdec_msg_file", fname=os.path.basename(file_path), name=self._kdec_device["name"])
+            )
+        except Exception as e:
+            self._show_kdec_msg(tr("kdec_msg_err", err=e), is_error=True)
+
     def retranslate_ui(self) -> None:
         self.btn_bt.setText(tr("btn_bluetooth"))
+        self.btn_help.setToolTip(tr("btn_help_tooltip"))
         self.btn_update.setText(tr("btn_update"))
         self.btn_restart.setText(tr("btn_restart"))
         self.number_input.setPlaceholderText(tr("placeholder_number"))
@@ -2126,6 +2947,18 @@ class DialerWindow(QMainWindow):
         self.tabs.setTabText(0, tr("tab_dialer"))
         self.tabs.setTabText(1, tr("tab_contacts"))
         self.tabs.setTabText(2, tr("tab_recents"))
+        kdec_idx = self.tabs.indexOf(self.kdec_tab)
+        if kdec_idx != -1:
+            self.tabs.setTabText(kdec_idx, tr("tab_kdeconnect"))
+        self.btn_kdec_refresh.setText(tr("btn_refresh"))
+        self.btn_kdec_sms.setText(tr("kdec_btn_sms"))
+        self.btn_kdec_ring.setText(tr("kdec_btn_ring"))
+        self.btn_kdec_file.setText(tr("kdec_btn_file"))
+        self.btn_kdec_ping.setText(tr("kdec_btn_ping"))
+        self.btn_kdec_app.setText(tr("kdec_btn_app"))
+        self.btn_kdec_disable.setText(tr("kdec_btn_disable"))
+        if self._kdec_enabled:
+            self.refresh_kdeconnect()
         self.contact_search.setPlaceholderText(tr("placeholder_search"))
         self.btn_sync_contacts.setText(tr("btn_refresh"))
         self.btn_call_contact.setText(tr("btn_call_contact"))
@@ -2187,6 +3020,8 @@ class DialerWindow(QMainWindow):
         if idx in (1, 2) and self.backend.primary_gateway():
             if not self._all_contacts and not self._all_history:
                 self.backend.sync_phonebook(force=False)
+        elif self.tabs.widget(idx) is self.kdec_tab:
+            self.refresh_kdeconnect()
 
     def update_contacts(self, contacts: list, status_msg: str) -> None:
         self._all_contacts = contacts
@@ -2376,6 +3211,14 @@ class BTPhoneApp:
 
         self.dialer.update_requested.connect(self._start_update_download)
         self.dialer.restart_requested.connect(self.restart_app)
+        self.dialer.help_requested.connect(self.show_help_dialog)
+        self.dialer.kdeconnect_toggle_requested.connect(self.set_kdeconnect_enabled)
+        self._help_dialog: HelpDiagnosticDialog | None = None
+
+        # Ativa a aba KDE Connect automaticamente se o daemon estiver rodando (pode desativar na bandeja)
+        self._kdeconnect_enabled: bool = KDEConnectClient(self.backend.bus).is_running()
+        self.dialer.set_kdeconnect_enabled(self._kdeconnect_enabled)
+        self.act_kdec_toggle.setChecked(self._kdeconnect_enabled)
 
         self._latest_tag: str = ""
         self._latest_download_url: str = ""
@@ -2421,6 +3264,15 @@ class BTPhoneApp:
         self.act_check_upd.triggered.connect(lambda: self.check_for_updates(manual=True))
         menu.addAction(self.act_check_upd)
 
+        self.act_help = QAction(tr("tray_help"), menu)
+        self.act_help.triggered.connect(self.show_help_dialog)
+        menu.addAction(self.act_help)
+
+        self.act_kdec_toggle = QAction(tr("tray_kdec_toggle"), menu)
+        self.act_kdec_toggle.setCheckable(True)
+        self.act_kdec_toggle.triggered.connect(self.set_kdeconnect_enabled)
+        menu.addAction(self.act_kdec_toggle)
+
         self.lang_menu = QMenu(tr("tray_language"), menu)
         self.act_lang_en = QAction("English", self.lang_menu)
         self.act_lang_en.setCheckable(True)
@@ -2452,11 +3304,38 @@ class BTPhoneApp:
         self.act_bt.setText(tr("tray_bt_settings"))
         self.act_refresh.setText(tr("tray_refresh_conn"))
         self.act_check_upd.setText(tr("tray_check_updates"))
+        self.act_help.setText(tr("tray_help"))
+        self.act_kdec_toggle.setText(tr("tray_kdec_toggle"))
         self.lang_menu.setTitle(tr("tray_language"))
         self.act_quit.setText(tr("tray_quit"))
         self.dialer.retranslate_ui()
         self.popup.retranslate_ui()
+        if self._help_dialog is not None:
+            self._help_dialog.retranslate_ui()
         self._on_gateways_changed(self.backend.gateways)
+
+    def set_kdeconnect_enabled(self, enabled: bool) -> None:
+        self._kdeconnect_enabled = bool(enabled)
+        self.act_kdec_toggle.setChecked(self._kdeconnect_enabled)
+        self.dialer.set_kdeconnect_enabled(self._kdeconnect_enabled)
+        if self._help_dialog is not None and self._help_dialog.isVisible():
+            self._help_dialog.refresh_diagnostics()
+
+    def show_help_dialog(self) -> None:
+        if self._help_dialog is None:
+            self._help_dialog = HelpDiagnosticDialog(
+                self.backend,
+                self.dialer,
+                kdeconnect_getter=lambda: self._kdeconnect_enabled,
+            )
+            self._help_dialog.kdeconnect_toggle_requested.connect(
+                self.set_kdeconnect_enabled
+            )
+        else:
+            self._help_dialog.retranslate_ui()
+        self._help_dialog.show()
+        self._help_dialog.raise_()
+        self._help_dialog.activateWindow()
 
     def check_for_updates(self, manual: bool = False) -> None:
         if self._update_checker and self._update_checker.isRunning():
