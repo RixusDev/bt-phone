@@ -15,13 +15,14 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
 import dbus
 import dbus.mainloop.glib
-from PyQt6.QtCore import QByteArray, QObject, Qt, QThread, QTimer, pyqtSignal
-from PyQt6.QtGui import QAction, QColor, QFont, QIcon, QPainter, QPixmap
+from PyQt6.QtCore import QByteArray, QObject, QPointF, QSize, Qt, QThread, QTimer, pyqtSignal
+from PyQt6.QtGui import QAction, QColor, QFont, QIcon, QPainter, QPen, QPixmap, QPolygonF
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (
     QApplication,
@@ -43,6 +44,9 @@ from PyQt6.QtWidgets import (
 )
 
 APP_NAME = "BT Phone"
+APP_VERSION = "1.1.0"
+GITHUB_REPO = "RixusDev/bt-phone"
+GITHUB_API_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 SERVER_NAME = "bt-phone-single-instance-v1"
 TELEPHONY_BUS_NAME = "org.pipewire.Telephony"
 TELEPHONY_ROOT_PATH = "/org/pipewire/Telephony"
@@ -71,6 +75,16 @@ QFrame#card {
 QFrame#statusBar {
     background-color: #242832;
     border: 1px solid #323846;
+    border-radius: 10px;
+}
+QFrame#updateBar {
+    background-color: #172554;
+    border: 1px solid #2563eb;
+    border-radius: 10px;
+}
+QFrame#updateDoneBar {
+    background-color: #14532d;
+    border: 1px solid #22c55e;
     border-radius: 10px;
 }
 QLineEdit#numberInput {
@@ -248,6 +262,139 @@ def make_phone_icon(color_hex: str = "#1e88e5", badge_hex: str | None = None) ->
 
     p.end()
     return QIcon(pm)
+
+
+def make_backspace_icon(color_hex: str = "#eff1f5") -> QIcon:
+    """Desenha um ícone vetorial nítido de apagar (backspace) sem depender de fonte."""
+    size = 32
+    pm = QPixmap(size, size)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+    pen = QPen(QColor(color_hex), 2.1, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+    p.setPen(pen)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+
+    poly = QPolygonF([
+        QPointF(11.0, 8.0),
+        QPointF(27.0, 8.0),
+        QPointF(27.0, 24.0),
+        QPointF(11.0, 24.0),
+        QPointF(4.5, 16.0),
+    ])
+    p.drawPolygon(poly)
+
+    # X interno centralizado
+    p.drawLine(QPointF(15.5, 12.5), QPointF(22.5, 19.5))
+    p.drawLine(QPointF(22.5, 12.5), QPointF(15.5, 19.5))
+    p.end()
+    return QIcon(pm)
+
+
+def parse_version(tag: str) -> tuple[int, ...]:
+    nums = re.findall(r"\d+", tag or "")
+    return tuple(int(n) for n in nums) if nums else (0,)
+
+
+class UpdateCheckerThread(QThread):
+    """Verifica no GitHub se existe uma release mais recente que APP_VERSION."""
+
+    update_available = pyqtSignal(str, str, str)  # (tag_name, download_url, html_url)
+    up_to_date = pyqtSignal(str)
+    check_failed = pyqtSignal(str)
+
+    def run(self) -> None:
+        try:
+            req = urllib.request.Request(
+                GITHUB_API_LATEST,
+                headers={
+                    "Accept": "application/vnd.github+json",
+                    "User-Agent": f"BT-Phone/{APP_VERSION}",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+
+            tag = str(data.get("tag_name") or "").strip()
+            html_url = str(data.get("html_url") or f"https://github.com/{GITHUB_REPO}/releases")
+            if not tag:
+                self.up_to_date.emit(APP_VERSION)
+                return
+
+            if parse_version(tag) > parse_version(APP_VERSION):
+                download_url = ""
+                for asset in data.get("assets") or []:
+                    name = str(asset.get("name") or "")
+                    if name.lower().endswith(".appimage"):
+                        download_url = str(asset.get("browser_download_url") or "")
+                        break
+                self.update_available.emit(tag, download_url, html_url)
+            else:
+                self.up_to_date.emit(APP_VERSION)
+        except Exception as e:
+            self.check_failed.emit(str(e))
+
+
+class UpdateDownloaderThread(QThread):
+    """Baixa a nova versão do GitHub e substitui o AppImage (ou bt_phone.py) atomicamente."""
+
+    progress = pyqtSignal(int)
+    finished_ok = pyqtSignal(str)  # tag_name
+    finished_err = pyqtSignal(str)
+
+    def __init__(self, tag_name: str, download_url: str, parent=None):
+        super().__init__(parent)
+        self.tag_name = tag_name
+        self.download_url = download_url
+
+    def run(self) -> None:
+        appimage_path = os.environ.get("APPIMAGE")
+        try:
+            if appimage_path and self.download_url:
+                target = Path(appimage_path).resolve()
+                url = self.download_url
+                expect_elf = True
+            else:
+                target = Path(__file__).resolve()
+                url = f"https://raw.githubusercontent.com/{GITHUB_REPO}/{self.tag_name}/bt_phone.py"
+                expect_elf = False
+
+            tmp_target = target.with_name(target.name + ".update.tmp")
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": f"BT-Phone/{APP_VERSION}"},
+            )
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                total = int(resp.headers.get("Content-Length") or 0)
+                downloaded = 0
+                with open(tmp_target, "wb") as out:
+                    while True:
+                        chunk = resp.read(65536)
+                        if not chunk:
+                            break
+                        out.write(chunk)
+                        downloaded += len(chunk)
+                        if total > 0:
+                            self.progress.emit(min(99, int(downloaded * 100 / total)))
+
+            if expect_elf:
+                with open(tmp_target, "rb") as f:
+                    magic = f.read(4)
+                if magic != b"\x7fELF":
+                    tmp_target.unlink(missing_ok=True)
+                    raise RuntimeError("Arquivo baixado não é um AppImage válido.")
+            else:
+                if tmp_target.stat().st_size < 1000:
+                    tmp_target.unlink(missing_ok=True)
+                    raise RuntimeError("Arquivo bt_phone.py baixado parece incompleto.")
+
+            os.chmod(tmp_target, 0o755)
+            os.replace(tmp_target, target)
+            self.progress.emit(100)
+            self.finished_ok.emit(self.tag_name)
+        except Exception as e:
+            self.finished_err.emit(f"Falha ao atualizar: {e}")
 
 
 def normalize_phone_key(number: str) -> str:
@@ -1440,6 +1587,9 @@ class CallPopupWindow(QWidget):
 class DialerWindow(QMainWindow):
     """Janela principal: discador + contatos em memória + recentes do celular em memória."""
 
+    update_requested = pyqtSignal()
+    restart_requested = pyqtSignal()
+
     def __init__(self, backend: TelephonyBackend):
         super().__init__()
         self.backend = backend
@@ -1447,9 +1597,10 @@ class DialerWindow(QMainWindow):
         self._all_contacts: list[dict] = []
         self._all_history: list[dict] = []
 
-        self.setWindowTitle(APP_NAME)
+        self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}")
         self.setWindowIcon(make_phone_icon())
-        self.setFixedSize(370, 575)
+        self.setFixedWidth(370)
+        self.setMinimumHeight(575)
 
         central = QWidget()
         self.setCentralWidget(central)
@@ -1482,6 +1633,39 @@ class DialerWindow(QMainWindow):
 
         layout.addWidget(status_frame)
 
+        # Banner de atualização do GitHub (só aparece quando há atualização ou após atualizar)
+        self.update_frame = QFrame()
+        self.update_frame.setObjectName("updateBar")
+        ul = QHBoxLayout(self.update_frame)
+        ul.setContentsMargins(10, 8, 10, 8)
+        ul.setSpacing(8)
+
+        self.update_label = QLabel("")
+        self.update_label.setWordWrap(True)
+        self.update_label.setStyleSheet(
+            "color: #dbeafe; font-size: 12px; font-weight: 600; background: transparent;"
+        )
+        self.update_label.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
+        ul.addWidget(self.update_label)
+
+        self.btn_update = QPushButton("Atualizar")
+        self.btn_update.setObjectName("linkBtn")
+        self.btn_update.clicked.connect(self.update_requested.emit)
+        ul.addWidget(self.btn_update)
+
+        self.btn_restart = QPushButton("Reiniciar")
+        self.btn_restart.setObjectName("callBtn")
+        self.btn_restart.setMinimumHeight(30)
+        self.btn_restart.setStyleSheet("font-size: 12px; padding: 4px 10px;")
+        self.btn_restart.clicked.connect(self.restart_requested.emit)
+        self.btn_restart.setVisible(False)
+        ul.addWidget(self.btn_restart)
+
+        self.update_frame.setVisible(False)
+        layout.addWidget(self.update_frame)
+
         # Mensagem de feedback/erro
         self.feedback_label = QLabel("")
         self.feedback_label.setWordWrap(True)
@@ -1508,9 +1692,11 @@ class DialerWindow(QMainWindow):
         self.number_input.returnPressed.connect(self._on_call_clicked)
         input_row.addWidget(self.number_input)
 
-        btn_back = QPushButton("⌫")
+        btn_back = QPushButton()
+        btn_back.setIcon(make_backspace_icon())
+        btn_back.setIconSize(QSize(22, 22))
+        btn_back.setToolTip("Apagar")
         btn_back.setFixedSize(46, 48)
-        btn_back.setStyleSheet("font-size: 18px;")
         btn_back.clicked.connect(self._on_backspace)
         input_row.addWidget(btn_back)
         dl.addLayout(input_row)
@@ -1642,10 +1828,48 @@ class DialerWindow(QMainWindow):
         self.tabs.addTab(hist_tab, "Recentes")
         self.tabs.currentChanged.connect(self._on_tab_changed)
 
-        footer = QLabel("Fica ativo na bandeja do sistema ao fechar")
+        footer = QLabel(f"v{APP_VERSION} • Fica ativo na bandeja do sistema ao fechar")
         footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         footer.setStyleSheet("color: #6b7280; font-size: 11px;")
         layout.addWidget(footer)
+
+    def show_update_available(self, tag: str) -> None:
+        self.update_frame.setObjectName("updateBar")
+        self.update_frame.style().unpolish(self.update_frame)
+        self.update_frame.style().polish(self.update_frame)
+        self.update_label.setText(f"Nova versão disponível: {tag}")
+        self.update_label.setStyleSheet(
+            "color: #dbeafe; font-size: 12px; font-weight: 600; background: transparent;"
+        )
+        self.btn_update.setText("Atualizar")
+        self.btn_update.setEnabled(True)
+        self.btn_update.setVisible(True)
+        self.btn_restart.setVisible(False)
+        self.update_frame.setVisible(True)
+
+    def show_update_progress(self, percent: int) -> None:
+        self.btn_update.setEnabled(False)
+        self.btn_update.setText(f"{percent}%")
+        self.update_label.setText(f"Baixando atualização... {percent}%")
+
+    def show_update_done(self, tag: str) -> None:
+        self.update_frame.setObjectName("updateDoneBar")
+        self.update_frame.style().unpolish(self.update_frame)
+        self.update_frame.style().polish(self.update_frame)
+        self.update_label.setText(
+            f"Atualizado para {tag}! Reinicie o app para aplicar."
+        )
+        self.update_label.setStyleSheet(
+            "color: #dcfce7; font-size: 12px; font-weight: 600; background: transparent;"
+        )
+        self.btn_update.setVisible(False)
+        self.btn_restart.setVisible(True)
+        self.update_frame.setVisible(True)
+
+    def show_update_error(self, msg: str) -> None:
+        self.btn_update.setEnabled(True)
+        self.btn_update.setText("Atualizar")
+        self.show_error(msg)
 
     def _on_tab_changed(self, idx: int) -> None:
         if idx in (1, 2) and self.backend.primary_gateway():
@@ -1838,10 +2062,26 @@ class BTPhoneApp:
         self.backend.transport_state_changed.connect(self.popup.update_audio_route_ui)
         self.backend.error_occurred.connect(self.dialer.show_error)
 
+        self.dialer.update_requested.connect(self._start_update_download)
+        self.dialer.restart_requested.connect(self.restart_app)
+
+        self._latest_tag: str = ""
+        self._latest_download_url: str = ""
+        self._notified_tag: str = ""
+        self._update_checker: UpdateCheckerThread | None = None
+        self._update_downloader: UpdateDownloaderThread | None = None
+
         self._on_gateways_changed(self.backend.gateways)
         self._on_calls_changed(self.backend.calls)
         if self.backend.primary_gateway():
             QTimer.singleShot(800, lambda: self.backend.sync_phonebook(force=True))
+
+        # Verifica atualizações no GitHub 3s após abrir e a cada 6 horas
+        QTimer.singleShot(3000, lambda: self.check_for_updates(manual=False))
+        self._update_timer = QTimer(self.app)
+        self._update_timer.setInterval(6 * 60 * 60 * 1000)
+        self._update_timer.timeout.connect(lambda: self.check_for_updates(manual=False))
+        self._update_timer.start()
 
         if not start_minimized:
             self.dialer.show()
@@ -1864,6 +2104,10 @@ class BTPhoneApp:
         act_refresh.triggered.connect(lambda: self.backend.refresh_all(True))
         menu.addAction(act_refresh)
 
+        act_check_upd = QAction("Verificar atualizações", menu)
+        act_check_upd.triggered.connect(lambda: self.check_for_updates(manual=True))
+        menu.addAction(act_check_upd)
+
         menu.addSeparator()
 
         act_quit = QAction("Sair", menu)
@@ -1872,6 +2116,77 @@ class BTPhoneApp:
 
         self.tray.setContextMenu(menu)
         self.tray.show()
+
+    def check_for_updates(self, manual: bool = False) -> None:
+        if self._update_checker and self._update_checker.isRunning():
+            return
+        checker = UpdateCheckerThread(self.app)
+        checker.update_available.connect(
+            lambda tag, dl_url, html_url: self._on_update_available(tag, dl_url, manual)
+        )
+        if manual:
+            checker.up_to_date.connect(
+                lambda ver: send_desktop_notification(
+                    APP_NAME, f"Você já está na versão mais recente (v{ver}).", urgency=1
+                )
+            )
+            checker.check_failed.connect(
+                lambda err: self.dialer.show_error(f"Erro ao verificar atualizações: {err}")
+            )
+        self._update_checker = checker
+        checker.start()
+
+    def _on_update_available(self, tag: str, download_url: str, manual: bool) -> None:
+        self._latest_tag = tag
+        self._latest_download_url = download_url
+        self.dialer.show_update_available(tag)
+        if manual or self._notified_tag != tag:
+            self._notified_tag = tag
+            send_desktop_notification(
+                f"{APP_NAME} — Atualização disponível",
+                f"A versão {tag} está disponível no GitHub. Abra o BT Phone para atualizar.",
+                urgency=1,
+            )
+
+    def _start_update_download(self) -> None:
+        if not self._latest_tag:
+            return
+        if self._update_downloader and self._update_downloader.isRunning():
+            return
+        self.dialer.show_update_progress(0)
+        dl = UpdateDownloaderThread(
+            self._latest_tag, self._latest_download_url, self.app
+        )
+        dl.progress.connect(self.dialer.show_update_progress)
+        dl.finished_ok.connect(self._on_update_downloaded)
+        dl.finished_err.connect(self.dialer.show_update_error)
+        self._update_downloader = dl
+        dl.start()
+
+    def _on_update_downloaded(self, tag: str) -> None:
+        self.dialer.show_update_done(tag)
+        send_desktop_notification(
+            f"{APP_NAME} atualizado para {tag}",
+            "Reinicie o BT Phone para aplicar a atualização.",
+            urgency=1,
+        )
+
+    def restart_app(self) -> None:
+        """Encerra a instância atual e abre a versão recém-atualizada."""
+        self.ipc_server.close()
+        QLocalServer.removeServer(SERVER_NAME)
+        appimage_path = os.environ.get("APPIMAGE")
+        cmd = [appimage_path] if appimage_path else [sys.executable, str(Path(__file__).resolve())]
+        try:
+            subprocess.Popen(
+                cmd,
+                start_new_session=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except Exception:
+            pass
+        self.quit_app()
 
     def _on_tray_activated(self, reason) -> None:
         if reason in (
