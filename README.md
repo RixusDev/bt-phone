@@ -12,11 +12,11 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
 
 | Dialer | Contacts (in-memory) | Recents (in-memory) |
 | :---: | :---: | :---: |
-| ![Dialer](screenshots/dialer.png) | ![Contacts](screenshots/contacts.png) | ![Recents](screenshots/recents.png) |
+| ![Dialer](screenshots/en/dialer.png) | ![Contacts](screenshots/en/contacts.png) | ![Recents](screenshots/en/recents.png) |
 
 **Incoming & Active Call Popup (with live PC ↔ Phone audio toggle):**
 
-![Call Popup](screenshots/call-popup.png)
+![Call Popup](screenshots/en/call-popup.png)
 
 ---
 
