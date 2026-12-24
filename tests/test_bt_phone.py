@@ -39,7 +39,7 @@ def _install_stubs_if_missing() -> None:
             qtnet = types.ModuleType("PyQt6.QtNetwork")
             qtwidgets = types.ModuleType("PyQt6.QtWidgets")
 
-            for name in ("QByteArray", "QObject", "QPointF", "QSize", "Qt", "QThread", "QTimer"):
+            for name in ("QByteArray", "QObject", "QPointF", "QSize", "Qt", "QThread", "QTimer", "QUrl"):
                 setattr(qtcore, name, _DummyBase)
             qtcore.pyqtSignal = lambda *a, **kw: None
 
@@ -50,9 +50,9 @@ def _install_stubs_if_missing() -> None:
                 setattr(qtnet, name, _DummyBase)
 
             for name in (
-                "QApplication", "QFrame", "QGridLayout", "QHBoxLayout", "QLabel",
+                "QApplication", "QDialog", "QFileDialog", "QFrame", "QGridLayout", "QHBoxLayout", "QLabel",
                 "QLineEdit", "QListWidget", "QListWidgetItem", "QMainWindow",
-                "QMenu", "QPushButton", "QSizePolicy", "QSystemTrayIcon",
+                "QMenu", "QPushButton", "QScrollArea", "QSizePolicy", "QSystemTrayIcon",
                 "QTabWidget", "QVBoxLayout", "QWidget",
             ):
                 setattr(qtwidgets, name, _DummyBase)
