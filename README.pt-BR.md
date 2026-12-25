@@ -24,7 +24,7 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
 
 - **Feito com auxílio de IA:** Este projeto (código, script de empacotamento e documentação) foi criado com ajuda de inteligência artificial para resolver uma necessidade real do dia a dia no Linux e está sendo compartilhado abertamente na esperança de ajudar outras pessoas.
 - **Fácil de auditar:** Todo o aplicativo está em um único arquivo Python legível ([`bt_phone.py`](bt_phone.py)). Não há código ofuscado nem telemetria. As únicas requisições de rede são consultar as Releases do GitHub (`api.github.com/repos/RixusDev/bt-phone/releases/latest`) e baixar a atualização quando você clicar em **Atualizar**.
-- **Privacidade por padrão:** Contatos e histórico de chamadas são lidos direto do celular via Bluetooth PBAP, mantidos **apenas em memória RAM** e limpos automaticamente assim que o celular desconecta. Nada é gravado no disco.
+- **Privacidade por padrão:** Contatos e histórico de chamadas são lidos direto do celular via Bluetooth PBAP, mantidos **apenas em memória RAM** e limpos automaticamente assim que o celular desconecta. Apenas preferências opcionais do app (toque, volume, idioma, aba KDE Connect) são salvas em `~/.config/bt-phone/settings.json` quando alteradas, e podem ser apagadas em 1 clique em **Configurações (`⚙`)**.
 - **Fornecido "como está":** Distribuído sob a [Licença MIT](LICENSE), sem garantias. Testado principalmente no **CachyOS / KDE Plasma (Wayland)** com **PipeWire 1.6** e Android (Samsung). Sugestões, relatos de bugs e contribuições são muito bem-vindos.
 
 ---
@@ -42,7 +42,8 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
 - **Atualizador integrado ao GitHub:** verifica automaticamente novas releases, valida o **checksum SHA-256** e permite atualizar o AppImage em 1 clique com aviso para reiniciar.
 - **Interface bilíngue (Português e Inglês):** detecta automaticamente o idioma do sistema (`pt_*` → Português, demais idiomas → Inglês), com opção de trocar ao vivo pelo menu da bandeja (ou `--lang=en` / `--lang=pt`).
 - **Ajuda e Diagnóstico integrados (botão `?`):** testa automaticamente PipeWire Telephony, adaptador Bluetooth/HFP, celular conectado, BlueZ OBEX, permissão de Contatos (PBAP), controles de áudio (`wpctl`/`pactl`) e o KDE Connect opcional, mostrando exatamente como resolver qualquer problema.
-- **Integração opcional com KDE Connect:** ativada automaticamente se o KDE Connect estiver rodando (e pode ser ligada/desligada a qualquer momento pela bandeja ou pela própria aba). Mostra a bateria do celular e atalhos rápidos para **SMS** (`kdeconnect-sms`), **Tocar celular**, **Enviar arquivo** e **Ping**.
+- **Configurações (botão `⚙`) e Toque no PC opcional:** ative ou desative o toque no PC ao receber ligações (4 toques embutidos + escolha de arquivo `.wav`/`.ogg`/`.mp3`/`.flac` próprio, controle de volume e botão testar), ligue/desligue a aba KDE Connect e apague todos os dados criados pelo app em 1 clique.
+- **Integração opcional com KDE Connect:** ativada automaticamente se o KDE Connect estiver rodando (e pode ser ligada/desligada a qualquer momento em **Configurações (`⚙`)** ou pela bandeja). Mostra a bateria do celular e atalhos rápidos para **SMS** (`kdeconnect-sms`), **Tocar celular**, **Enviar arquivo** e **Ping**.
 - **Leve:** ~40 MB de RAM e ~0 MB de VRAM (interface em PyQt6 `QWidget`, sem Electron/WebEngine).
 
 ## Requisitos
@@ -98,7 +99,7 @@ Em **Configurações do Sistema → Inicialização automática**, adicione o `B
 
 ## Desinstalação
 
-Como o BT Phone roda como um AppImage portátil e não salva dados pessoais no disco, basta apagar o arquivo `BT-Phone-x86_64.AppImage` (e removê-lo de **Configurações do Sistema → Inicialização automática** e do menu de aplicativos, caso tenha criado atalhos).
+Você pode clicar em **Apagar tudo criado pelo aplicativo** dentro de **Configurações (`⚙`)** (que remove `~/.config/bt-phone/` e arquivos temporários de toque) e depois apagar o arquivo `BT-Phone-x86_64.AppImage` (além de removê-lo de **Configurações do Sistema → Inicialização automática** e do menu de aplicativos, caso tenha criado atalhos).
 
 ## Como gerar o AppImage
 
