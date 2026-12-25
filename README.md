@@ -24,7 +24,7 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
 
 - **Built with AI assistance:** This project (code, packaging script, and documentation) was created with the help of AI to solve a real day-to-day need on Linux and is shared publicly in the hope that it is useful to others.
 - **Easy to audit:** The entire application lives in a single readable Python file ([`bt_phone.py`](bt_phone.py)). There is no obfuscated code and no telemetry. The only network requests it makes are checking GitHub Releases (`api.github.com/repos/RixusDev/bt-phone/releases/latest`) and downloading the update when you approve it.
-- **Privacy by design:** Contacts and call history are fetched directly from the connected phone over Bluetooth PBAP, kept **only in RAM**, and automatically cleared when the phone disconnects. Nothing is saved to disk.
+- **Privacy by design:** Contacts and call history are fetched directly from the connected phone over Bluetooth PBAP, kept **only in RAM**, and automatically cleared when the phone disconnects. Only optional app preferences (ringtone, volume, language, KDE Connect toggle) are saved in `~/.config/bt-phone/settings.json` when changed, and can be wiped in one click from **Settings (`⚙`)**.
 - **Provided "as is":** Released under the [MIT License](LICENSE) with no warranty. Tested primarily on **CachyOS / KDE Plasma (Wayland)** with **PipeWire 1.6** and Android (Samsung). Feedback, bug reports, and pull requests are welcome.
 
 ---
@@ -42,7 +42,8 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
 - **Built-in GitHub updater:** Automatically checks GitHub Releases for new versions, verifies the **SHA-256 checksum**, and updates the AppImage in one click with a restart prompt.
 - **Bilingual UI (English & Portuguese):** Automatically follows your system locale (`pt_*` → Portuguese, all other locales → English), with a live language switcher in the system tray menu (or `--lang=en` / `--lang=pt`).
 - **Built-in Help & Diagnostics (`?` button):** Tests PipeWire Telephony, Bluetooth adapter/HFP, connected phone, BlueZ OBEX, Contacts access (PBAP), audio tools (`wpctl`/`pactl`), and optional KDE Connect, showing clear fix instructions if anything is missing.
-- **Optional KDE Connect integration:** Automatically enabled if KDE Connect is running (and toggleable anytime from the tray menu or tab). Displays phone battery status and quick actions for **SMS** (`kdeconnect-sms`), **Ring phone**, **Send file**, and **Ping**.
+- **Settings (`⚙` button) & Optional PC Ringtone:** Toggle incoming call ringtone on the PC (4 built-in tones + custom `.wav`/`.ogg`/`.mp3`/`.flac` file picker, volume slider, test button), toggle the optional KDE Connect tab, and wipe all app-created config/temp data in one click.
+- **Optional KDE Connect integration:** Automatically enabled if KDE Connect is running (and toggleable anytime from **Settings (`⚙`)** or the tray menu). Displays phone battery status and quick actions for **SMS** (`kdeconnect-sms`), **Ring phone**, **Send file**, and **Ping**.
 - **Lightweight:** ~40 MB RAM and ~0 MB VRAM (pure PyQt6 `QWidget`, no Electron/WebEngine).
 
 ## Requirements
@@ -98,7 +99,7 @@ Go to **System Settings → Autostart**, add `BT-Phone-x86_64.AppImage`, and pas
 
 ## Uninstall
 
-Since BT Phone runs as a standalone AppImage and stores no personal data on disk, simply delete the `BT-Phone-x86_64.AppImage` file (and remove it from **System Settings → Autostart** and your app menu if you added shortcuts).
+You can click **Delete all data created by app** inside **Settings (`⚙`)** (which removes `~/.config/bt-phone/` and temporary ringtone files), then delete the `BT-Phone-x86_64.AppImage` file (and remove it from **System Settings → Autostart** and your app menu if you added shortcuts).
 
 ## Building the AppImage
 
