@@ -9,16 +9,19 @@ enquanto o celular está conectado — sem gravar dados pessoais no disco.
 import hashlib
 import hmac
 import json
+import math
 import os
 import quopri
 import re
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.request
+import wave
 from datetime import datetime
 from pathlib import Path
 
@@ -29,6 +32,8 @@ from PyQt6.QtGui import QAction, QColor, QFont, QIcon, QPainter, QPen, QPixmap, 
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (
     QApplication,
+    QCheckBox,
+    QComboBox,
     QDialog,
     QFileDialog,
     QFrame,
@@ -40,9 +45,11 @@ from PyQt6.QtWidgets import (
     QListWidgetItem,
     QMainWindow,
     QMenu,
+    QMessageBox,
     QPushButton,
     QScrollArea,
     QSizePolicy,
+    QSlider,
     QSystemTrayIcon,
     QTabWidget,
     QVBoxLayout,
@@ -50,7 +57,19 @@ from PyQt6.QtWidgets import (
 )
 
 APP_NAME = "BT Phone"
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.5.0"
+SETTINGS_DIR = Path.home() / ".config" / "bt-phone"
+SETTINGS_FILE = SETTINGS_DIR / "settings.json"
+LEGACY_DATA_DIR = Path.home() / ".local" / "share" / "bt-phone"
+
+DEFAULT_SETTINGS: dict = {
+    "ringtone_enabled": True,
+    "ringtone_preset": "classic",
+    "ringtone_custom_path": "",
+    "ringtone_volume": 80,
+    "kdeconnect_enabled": None,  # None = auto-detect if running
+    "language": "",  # "" = auto-detect from system locale
+}
 GITHUB_REPO = "RixusDev/bt-phone"
 GITHUB_API_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 SERVER_NAME = "bt-phone-single-instance-v1"
@@ -210,8 +229,32 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "kdec_btn_ping": "📡  Enviar Ping",
         "kdec_btn_app": "⚙️  Abrir KDE Connect",
         "kdec_btn_disable": "Desativar esta aba",
-        "kdec_btn_enable_app": "Ativar KDE Connect",
-        "kdec_btn_disable_app": "Desativar KDE Connect",
+        "btn_settings_tooltip": "Configurações",
+        "tray_settings": "Configurações",
+        "settings_window_title": "{app} — Configurações",
+        "settings_sec_ringtone": "Toque no PC",
+        "settings_ringtone_enable": "Tocar som no PC ao receber ligação",
+        "settings_ringtone_label": "Toque:",
+        "preset_classic": "Clássico",
+        "preset_gentle": "Suave",
+        "preset_modern": "Moderno",
+        "preset_digital": "Digital",
+        "preset_custom": "Arquivo de áudio personalizado...",
+        "settings_btn_choose_audio": "Escolher áudio...",
+        "settings_no_custom_file": "Nenhum arquivo escolhido",
+        "settings_audio_dialog": "Escolher arquivo de toque",
+        "settings_volume_label": "Volume: {vol}%",
+        "settings_btn_test": "▶  Testar toque",
+        "settings_btn_stop": "⏹  Parar",
+        "settings_sec_integrations": "Integrações",
+        "settings_kdec_enable": "Ativar aba KDE Connect (SMS, bateria e arquivos)",
+        "settings_sec_data": "Dados do aplicativo",
+        "settings_data_desc": "O BT Phone nunca salva contatos nem histórico de chamadas no disco. Apenas suas preferências (toque, volume, idioma) ficam em ~/.config/bt-phone/settings.json.",
+        "settings_btn_wipe": "🗑️  Apagar tudo criado pelo aplicativo",
+        "settings_wipe_confirm_title": "Apagar dados do aplicativo?",
+        "settings_wipe_confirm_body": "Isso vai apagar a pasta de configurações (~/.config/bt-phone) e arquivos temporários de toque criados pelo BT Phone, restaurando os padrões.\n\nO arquivo AppImage não será apagado. Deseja continuar?",
+        "settings_wipe_done": "Dados apagados com sucesso e configurações restauradas.",
+        "settings_wipe_nothing": "Nenhum arquivo salvo encontrado. Configurações restauradas.",
         "kdec_msg_ring": "Tocando o celular ({name})...",
         "kdec_msg_ping": "Ping enviado para {name}!",
         "kdec_msg_file": "Arquivo '{fname}' enviado para {name}!",
@@ -395,8 +438,32 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "kdec_btn_ping": "📡  Send Ping",
         "kdec_btn_app": "⚙️  Open KDE Connect",
         "kdec_btn_disable": "Disable this tab",
-        "kdec_btn_enable_app": "Enable KDE Connect",
-        "kdec_btn_disable_app": "Disable KDE Connect",
+        "btn_settings_tooltip": "Settings",
+        "tray_settings": "Settings",
+        "settings_window_title": "{app} — Settings",
+        "settings_sec_ringtone": "PC Ringtone",
+        "settings_ringtone_enable": "Play ringtone on PC for incoming calls",
+        "settings_ringtone_label": "Ringtone:",
+        "preset_classic": "Classic",
+        "preset_gentle": "Gentle",
+        "preset_modern": "Modern",
+        "preset_digital": "Digital",
+        "preset_custom": "Custom audio file...",
+        "settings_btn_choose_audio": "Choose audio...",
+        "settings_no_custom_file": "No file selected",
+        "settings_audio_dialog": "Choose ringtone audio file",
+        "settings_volume_label": "Volume: {vol}%",
+        "settings_btn_test": "▶  Test ringtone",
+        "settings_btn_stop": "⏹  Stop",
+        "settings_sec_integrations": "Integrations",
+        "settings_kdec_enable": "Enable KDE Connect tab (SMS, battery & files)",
+        "settings_sec_data": "Application Data",
+        "settings_data_desc": "BT Phone never saves contacts or call history to disk. Only your preferences (ringtone, volume, language) are stored in ~/.config/bt-phone/settings.json.",
+        "settings_btn_wipe": "🗑️  Delete all data created by app",
+        "settings_wipe_confirm_title": "Delete application data?",
+        "settings_wipe_confirm_body": "This will delete the settings folder (~/.config/bt-phone) and temporary ringtone files created by BT Phone, resetting everything to defaults.\n\nYour AppImage file will not be deleted. Continue?",
+        "settings_wipe_done": "App data deleted and settings reset to defaults.",
+        "settings_wipe_nothing": "No saved data found. Settings reset to defaults.",
         "kdec_msg_ring": "Ringing phone ({name})...",
         "kdec_msg_ping": "Ping sent to {name}!",
         "kdec_msg_file": "File '{fname}' sent to {name}!",
@@ -648,6 +715,235 @@ QListWidget::item:selected {
     color: #ffffff;
 }
 """
+
+
+def load_settings(path: Path | None = None) -> dict:
+    """Carrega preferências do usuário (sem criar nenhum arquivo no disco se não existir)."""
+    cfg = dict(DEFAULT_SETTINGS)
+    target = path or SETTINGS_FILE
+    try:
+        if target.exists():
+            raw = json.loads(target.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                cfg.update(raw)
+    except Exception:
+        pass
+    return cfg
+
+
+def save_settings(cfg: dict, path: Path | None = None) -> None:
+    target = path or SETTINGS_FILE
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            json.dumps(cfg, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+    except Exception:
+        pass
+
+
+def wipe_app_data(
+    settings_dir: Path | None = None,
+    legacy_dir: Path | None = None,
+    tmp_dir: Path | None = None,
+) -> list[str]:
+    """Apaga todos os arquivos/pastas criados pelo BT Phone (configurações e WAVs temporários)."""
+    removed: list[str] = []
+    for folder in (settings_dir or SETTINGS_DIR, legacy_dir or LEGACY_DATA_DIR):
+        if folder.exists():
+            try:
+                shutil.rmtree(folder)
+                removed.append(str(folder))
+            except Exception:
+                pass
+    tmp_root = tmp_dir or Path(tempfile.gettempdir())
+    try:
+        for p in tmp_root.glob("bt-phone-ringtone-*.wav"):
+            try:
+                p.unlink(missing_ok=True)
+                removed.append(str(p))
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return removed
+
+
+def generate_builtin_ringtone_wav(preset: str, out_path: Path) -> Path:
+    """Gera um arquivo WAV limpo de toque em memória/tmp sem dependências externas."""
+    sr = 22050
+    samples: list[float] = []
+
+    def add_tone(freqs: list[float], dur_s: float, amp: float = 0.35, decay: float = 0.0) -> None:
+        n = int(sr * dur_s)
+        fade = max(1, int(sr * 0.012))
+        for i in range(n):
+            t = i / sr
+            env = 1.0
+            if i < fade:
+                env = i / fade
+            elif i > n - fade:
+                env = (n - i) / fade
+            if decay > 0:
+                env *= math.exp(-decay * t)
+            val = sum(math.sin(2.0 * math.pi * f * t) for f in freqs) / max(1, len(freqs))
+            samples.append(val * amp * env)
+
+    def add_silence(dur_s: float) -> None:
+        samples.extend([0.0] * int(sr * dur_s))
+
+    if preset == "gentle":
+        for freq in (523.25, 659.25, 783.99, 1046.50):
+            add_tone([freq, freq * 2.0], 0.28, amp=0.32, decay=4.5)
+            add_silence(0.04)
+    elif preset == "modern":
+        for freq in (880.0, 1108.73, 1318.51, 880.0, 1318.51):
+            add_tone([freq], 0.16, amp=0.34, decay=6.0)
+            add_silence(0.05)
+    elif preset == "digital":
+        for _ in range(3):
+            add_tone([880.0], 0.11, amp=0.32)
+            add_silence(0.05)
+            add_tone([1174.66], 0.11, amp=0.32)
+            add_silence(0.14)
+    else:  # "classic"
+        add_tone([440.0, 480.0], 0.42, amp=0.36)
+        add_silence(0.18)
+        add_tone([440.0, 480.0], 0.42, amp=0.36)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(out_path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        frames = bytearray()
+        for s in samples:
+            clamped = max(-1.0, min(1.0, s))
+            frames.extend(struct.pack("<h", int(clamped * 32767)))
+        wf.writeframes(bytes(frames))
+    return out_path
+
+
+class RingtonePlayer(QObject):
+    """Reproduz o toque no PC (loop para chamadas recebidas ou preview) via PipeWire."""
+
+    stopped = pyqtSignal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._proc: subprocess.Popen | None = None
+        self._looping: bool = False
+        self._current_file: str = ""
+        self._current_volume: int = 80
+        self._poll_timer = QTimer(self)
+        self._poll_timer.setInterval(200)
+        self._poll_timer.timeout.connect(self._check_playback)
+        self._gap_timer = QTimer(self)
+        self._gap_timer.setSingleShot(True)
+        self._gap_timer.setInterval(1100)
+        self._gap_timer.timeout.connect(self._spawn_once)
+
+    def _resolve_audio_file(self, settings: dict) -> str:
+        preset = str(settings.get("ringtone_preset") or "classic")
+        custom = str(settings.get("ringtone_custom_path") or "")
+        if preset == "custom" and custom and os.path.isfile(custom):
+            return custom
+        if preset not in ("classic", "gentle", "modern", "digital"):
+            preset = "classic"
+        wav_path = Path(tempfile.gettempdir()) / f"bt-phone-ringtone-{preset}.wav"
+        if not wav_path.exists():
+            generate_builtin_ringtone_wav(preset, wav_path)
+        return str(wav_path)
+
+    def _build_command(self, audio_file: str, volume_pct: int) -> list[str] | None:
+        vol_pct = max(5, min(100, int(volume_pct)))
+        ext = Path(audio_file).suffix.lower()
+        if ext in (".wav", ".ogg", ".flac") and shutil.which("pw-play"):
+            return ["pw-play", f"--volume={vol_pct / 100.0:.2f}", audio_file]
+        if shutil.which("ffplay"):
+            return [
+                "ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet",
+                "-volume", str(vol_pct), audio_file,
+            ]
+        if shutil.which("mpv"):
+            return [
+                "mpv", "--no-video", "--really-quiet",
+                f"--volume={vol_pct}", audio_file,
+            ]
+        if shutil.which("pw-play"):
+            return ["pw-play", f"--volume={vol_pct / 100.0:.2f}", audio_file]
+        if shutil.which("paplay"):
+            return ["paplay", f"--volume={int(vol_pct * 655.36)}", audio_file]
+        return None
+
+    def is_playing(self) -> bool:
+        return self._looping or (self._proc is not None and self._proc.poll() is None)
+
+    def start_loop(self, settings: dict) -> None:
+        if not settings.get("ringtone_enabled", True):
+            return
+        self.stop()
+        try:
+            self._current_file = self._resolve_audio_file(settings)
+            self._current_volume = int(settings.get("ringtone_volume", 80))
+            self._looping = True
+            self._spawn_once()
+        except Exception:
+            self.stop()
+
+    def play_preview(self, settings: dict) -> None:
+        self.stop()
+        try:
+            self._current_file = self._resolve_audio_file(settings)
+            self._current_volume = int(settings.get("ringtone_volume", 80))
+            self._looping = False
+            self._spawn_once()
+        except Exception:
+            self.stop()
+
+    def _spawn_once(self) -> None:
+        if not self._current_file:
+            return
+        cmd = self._build_command(self._current_file, self._current_volume)
+        if not cmd:
+            self.stop()
+            return
+        try:
+            self._proc = subprocess.Popen(
+                cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+            )
+            self._poll_timer.start()
+        except Exception:
+            self.stop()
+
+    def _check_playback(self) -> None:
+        if self._proc is None:
+            self._poll_timer.stop()
+            return
+        if self._proc.poll() is not None:
+            self._proc = None
+            self._poll_timer.stop()
+            if self._looping:
+                self._gap_timer.start()
+            else:
+                self.stopped.emit()
+
+    def stop(self) -> None:
+        self._looping = False
+        self._poll_timer.stop()
+        self._gap_timer.stop()
+        if self._proc is not None:
+            try:
+                self._proc.terminate()
+                self._proc.wait(timeout=0.5)
+            except Exception:
+                try:
+                    self._proc.kill()
+                except Exception:
+                    pass
+            self._proc = None
+        self.stopped.emit()
 
 
 def make_phone_icon(color_hex: str = "#1e88e5", badge_hex: str | None = None) -> QIcon:
@@ -2414,10 +2710,6 @@ class HelpDiagnosticDialog(QDialog):
         self.btn_retest.clicked.connect(self.refresh_diagnostics)
         btn_row.addWidget(self.btn_retest)
 
-        self.btn_toggle_kdec = QPushButton("")
-        self.btn_toggle_kdec.clicked.connect(self._on_toggle_kdec_clicked)
-        btn_row.addWidget(self.btn_toggle_kdec)
-
         btn_row.addStretch()
 
         self.btn_close = QPushButton(tr("help_btn_close"))
@@ -2427,28 +2719,17 @@ class HelpDiagnosticDialog(QDialog):
 
         self.retranslate_ui()
 
-    def _on_toggle_kdec_clicked(self) -> None:
-        self.kdeconnect_toggle_requested.emit(not bool(self._kdeconnect_getter()))
-
-    def _update_kdec_toggle_btn(self) -> None:
-        enabled = bool(self._kdeconnect_getter())
-        self.btn_toggle_kdec.setText(
-            tr("kdec_btn_disable_app") if enabled else tr("kdec_btn_enable_app")
-        )
-
     def retranslate_ui(self) -> None:
         self.setWindowTitle(tr("help_window_title", app=APP_NAME))
         self.tabs.setTabText(0, tr("help_tab_diag"))
         self.tabs.setTabText(1, tr("help_tab_guide"))
         self.btn_retest.setText(tr("help_btn_retest"))
         self.btn_close.setText(tr("help_btn_close"))
-        self._update_kdec_toggle_btn()
         host = socket.gethostname() or tr("your_pc")
         self.guide_label.setText(tr("guide_html", host=host))
         self.refresh_diagnostics()
 
     def refresh_diagnostics(self) -> None:
-        self._update_kdec_toggle_btn()
         while self.diag_list_layout.count():
             item = self.diag_list_layout.takeAt(0)
             w = item.widget()
@@ -2512,12 +2793,295 @@ class HelpDiagnosticDialog(QDialog):
         self.diag_list_layout.addStretch()
 
 
+class SettingsDialog(QDialog):
+    """Janela de Configurações (Toque no PC, KDE Connect e Apagar dados do app)."""
+
+    settings_changed = pyqtSignal(dict)
+    kdeconnect_toggled = pyqtSignal(bool)
+    wipe_data_requested = pyqtSignal()
+
+    PRESET_KEYS = ("classic", "gentle", "modern", "digital", "custom")
+
+    def __init__(
+        self,
+        settings: dict,
+        ringtone_player: RingtonePlayer,
+        kdeconnect_enabled: bool,
+        parent=None,
+    ):
+        super().__init__(parent)
+        self._settings = dict(settings)
+        self._player = ringtone_player
+        self._kdec_enabled = bool(kdeconnect_enabled)
+        self._loading = False
+
+        self.setWindowIcon(make_phone_icon())
+        self.setMinimumWidth(420)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(12)
+
+        # --- Card 1: Toque no PC ---
+        ring_card = QFrame()
+        ring_card.setObjectName("card")
+        rl = QVBoxLayout(ring_card)
+        rl.setContentsMargins(14, 12, 14, 12)
+        rl.setSpacing(8)
+
+        self.sec_ringtone = QLabel("")
+        self.sec_ringtone.setStyleSheet(
+            "color: #93c5fd; font-weight: 700; font-size: 13px; background: transparent;"
+        )
+        rl.addWidget(self.sec_ringtone)
+
+        self.chk_ringtone = QCheckBox("")
+        self.chk_ringtone.setStyleSheet("background: transparent;")
+        self.chk_ringtone.toggled.connect(self._on_ringtone_changed)
+        rl.addWidget(self.chk_ringtone)
+
+        preset_row = QHBoxLayout()
+        preset_row.setSpacing(8)
+        self.lbl_ringtone = QLabel("")
+        self.lbl_ringtone.setStyleSheet("background: transparent;")
+        preset_row.addWidget(self.lbl_ringtone)
+
+        self.combo_preset = QComboBox()
+        self.combo_preset.setStyleSheet(
+            "QComboBox { background-color: #14171c; border: 1px solid #323846; border-radius: 8px; padding: 6px 10px; color: #ffffff; }"
+            "QComboBox QAbstractItemView { background-color: #1b1e24; color: #eff1f5; selection-background-color: #1e3a5f; }"
+        )
+        self.combo_preset.currentIndexChanged.connect(self._on_ringtone_changed)
+        preset_row.addWidget(self.combo_preset, 1)
+        rl.addLayout(preset_row)
+
+        custom_row = QHBoxLayout()
+        custom_row.setSpacing(8)
+        self.lbl_custom_file = QLabel("")
+        self.lbl_custom_file.setStyleSheet("color: #9ca3af; font-size: 12px; background: transparent;")
+        self.lbl_custom_file.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
+        custom_row.addWidget(self.lbl_custom_file)
+
+        self.btn_choose_audio = QPushButton("")
+        self.btn_choose_audio.setObjectName("linkBtn")
+        self.btn_choose_audio.clicked.connect(self._on_choose_audio)
+        custom_row.addWidget(self.btn_choose_audio)
+        rl.addLayout(custom_row)
+
+        vol_row = QHBoxLayout()
+        vol_row.setSpacing(8)
+        self.lbl_volume = QLabel("")
+        self.lbl_volume.setStyleSheet("background: transparent; min-width: 90px;")
+        vol_row.addWidget(self.lbl_volume)
+
+        self.slider_volume = QSlider(Qt.Orientation.Horizontal)
+        self.slider_volume.setRange(10, 100)
+        self.slider_volume.valueChanged.connect(self._on_ringtone_changed)
+        vol_row.addWidget(self.slider_volume, 1)
+
+        self.btn_test_ring = QPushButton("")
+        self.btn_test_ring.setObjectName("linkBtn")
+        self.btn_test_ring.clicked.connect(self._on_test_ringtone)
+        vol_row.addWidget(self.btn_test_ring)
+        rl.addLayout(vol_row)
+
+        layout.addWidget(ring_card)
+
+        # --- Card 2: Integrações ---
+        int_card = QFrame()
+        int_card.setObjectName("card")
+        il = QVBoxLayout(int_card)
+        il.setContentsMargins(14, 12, 14, 12)
+        il.setSpacing(8)
+
+        self.sec_integrations = QLabel("")
+        self.sec_integrations.setStyleSheet(
+            "color: #93c5fd; font-weight: 700; font-size: 13px; background: transparent;"
+        )
+        il.addWidget(self.sec_integrations)
+
+        self.chk_kdeconnect = QCheckBox("")
+        self.chk_kdeconnect.setStyleSheet("background: transparent;")
+        self.chk_kdeconnect.toggled.connect(self._on_kdec_toggled)
+        il.addWidget(self.chk_kdeconnect)
+
+        layout.addWidget(int_card)
+
+        # --- Card 3: Dados do aplicativo ---
+        data_card = QFrame()
+        data_card.setObjectName("card")
+        dl = QVBoxLayout(data_card)
+        dl.setContentsMargins(14, 12, 14, 12)
+        dl.setSpacing(8)
+
+        self.sec_data = QLabel("")
+        self.sec_data.setStyleSheet(
+            "color: #93c5fd; font-weight: 700; font-size: 13px; background: transparent;"
+        )
+        dl.addWidget(self.sec_data)
+
+        self.lbl_data_desc = QLabel("")
+        self.lbl_data_desc.setWordWrap(True)
+        self.lbl_data_desc.setStyleSheet("color: #9ca3af; font-size: 12px; background: transparent;")
+        dl.addWidget(self.lbl_data_desc)
+
+        self.btn_wipe_data = QPushButton("")
+        self.btn_wipe_data.setObjectName("hangupBtn")
+        self.btn_wipe_data.setMinimumHeight(38)
+        self.btn_wipe_data.setStyleSheet("font-size: 13px;")
+        self.btn_wipe_data.clicked.connect(self._on_wipe_clicked)
+        dl.addWidget(self.btn_wipe_data)
+
+        self.lbl_wipe_feedback = QLabel("")
+        self.lbl_wipe_feedback.setWordWrap(True)
+        self.lbl_wipe_feedback.setStyleSheet("color: #86efac; font-size: 12px; background: transparent;")
+        self.lbl_wipe_feedback.setVisible(False)
+        dl.addWidget(self.lbl_wipe_feedback)
+
+        layout.addWidget(data_card)
+
+        # Bottom close button
+        btn_row = QHBoxLayout()
+        btn_row.addStretch()
+        self.btn_close = QPushButton("")
+        self.btn_close.clicked.connect(self.accept)
+        btn_row.addWidget(self.btn_close)
+        layout.addLayout(btn_row)
+
+        self._player.stopped.connect(self._refresh_test_btn)
+        self.retranslate_ui()
+        self.sync_state(self._settings, self._kdec_enabled)
+
+    def sync_state(self, settings: dict, kdeconnect_enabled: bool) -> None:
+        self._loading = True
+        self._settings = dict(settings)
+        self._kdec_enabled = bool(kdeconnect_enabled)
+        self.chk_ringtone.setChecked(bool(self._settings.get("ringtone_enabled", True)))
+        preset = str(self._settings.get("ringtone_preset") or "classic")
+        idx = self.PRESET_KEYS.index(preset) if preset in self.PRESET_KEYS else 0
+        self.combo_preset.setCurrentIndex(idx)
+        self.slider_volume.setValue(int(self._settings.get("ringtone_volume", 80)))
+        self.chk_kdeconnect.setChecked(self._kdec_enabled)
+        self._loading = False
+        self._update_ringtone_controls()
+
+    def retranslate_ui(self) -> None:
+        self._loading = True
+        self.setWindowTitle(tr("settings_window_title", app=APP_NAME))
+        self.sec_ringtone.setText(tr("settings_sec_ringtone"))
+        self.chk_ringtone.setText(tr("settings_ringtone_enable"))
+        self.lbl_ringtone.setText(tr("settings_ringtone_label"))
+
+        cur_idx = max(0, self.combo_preset.currentIndex())
+        self.combo_preset.clear()
+        for key in self.PRESET_KEYS:
+            self.combo_preset.addItem(tr(f"preset_{key}"), key)
+        self.combo_preset.setCurrentIndex(min(cur_idx, len(self.PRESET_KEYS) - 1))
+
+        self.btn_choose_audio.setText(tr("settings_btn_choose_audio"))
+        self.sec_integrations.setText(tr("settings_sec_integrations"))
+        self.chk_kdeconnect.setText(tr("settings_kdec_enable"))
+        self.sec_data.setText(tr("settings_sec_data"))
+        self.lbl_data_desc.setText(tr("settings_data_desc"))
+        self.btn_wipe_data.setText(tr("settings_btn_wipe"))
+        self.btn_close.setText(tr("help_btn_close"))
+        self._loading = False
+        self._update_ringtone_controls()
+
+    def _update_ringtone_controls(self) -> None:
+        enabled = self.chk_ringtone.isChecked()
+        preset_key = self.combo_preset.currentData() or "classic"
+        is_custom = preset_key == "custom"
+        self.combo_preset.setEnabled(enabled)
+        self.slider_volume.setEnabled(enabled)
+        self.btn_test_ring.setEnabled(enabled)
+        self.lbl_custom_file.setVisible(is_custom)
+        self.btn_choose_audio.setVisible(is_custom)
+        self.btn_choose_audio.setEnabled(enabled)
+
+        custom_path = str(self._settings.get("ringtone_custom_path") or "")
+        if custom_path and os.path.isfile(custom_path):
+            self.lbl_custom_file.setText(os.path.basename(custom_path))
+        else:
+            self.lbl_custom_file.setText(tr("settings_no_custom_file"))
+
+        self.lbl_volume.setText(tr("settings_volume_label", vol=self.slider_volume.value()))
+        self._refresh_test_btn()
+
+    def _refresh_test_btn(self) -> None:
+        if self._player.is_playing():
+            self.btn_test_ring.setText(tr("settings_btn_stop"))
+        else:
+            self.btn_test_ring.setText(tr("settings_btn_test"))
+
+    def _on_ringtone_changed(self, *args) -> None:
+        if self._loading:
+            return
+        self._settings["ringtone_enabled"] = self.chk_ringtone.isChecked()
+        self._settings["ringtone_preset"] = self.combo_preset.currentData() or "classic"
+        self._settings["ringtone_volume"] = self.slider_volume.value()
+        self._update_ringtone_controls()
+        self.settings_changed.emit(dict(self._settings))
+
+    def _on_choose_audio(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            tr("settings_audio_dialog"),
+            str(Path.home()),
+            "Audio (*.wav *.ogg *.mp3 *.flac *.m4a *.opus);;All Files (*)",
+        )
+        if not path:
+            return
+        self._settings["ringtone_custom_path"] = path
+        self._settings["ringtone_preset"] = "custom"
+        self._update_ringtone_controls()
+        self.settings_changed.emit(dict(self._settings))
+
+    def _on_test_ringtone(self) -> None:
+        if self._player.is_playing():
+            self._player.stop()
+        else:
+            self._player.play_preview(self._settings)
+        self._refresh_test_btn()
+
+    def _on_kdec_toggled(self, checked: bool) -> None:
+        if self._loading:
+            return
+        self._kdec_enabled = bool(checked)
+        self.kdeconnect_toggled.emit(self._kdec_enabled)
+
+    def _on_wipe_clicked(self) -> None:
+        ans = QMessageBox.question(
+            self,
+            tr("settings_wipe_confirm_title"),
+            tr("settings_wipe_confirm_body"),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if ans == QMessageBox.StandardButton.Yes:
+            self._player.stop()
+            self.wipe_data_requested.emit()
+
+    def show_wipe_feedback(self, had_files: bool) -> None:
+        self.lbl_wipe_feedback.setText(
+            tr("settings_wipe_done") if had_files else tr("settings_wipe_nothing")
+        )
+        self.lbl_wipe_feedback.setVisible(True)
+
+    def closeEvent(self, event) -> None:
+        self._player.stop()
+        super().closeEvent(event)
+
+
 class DialerWindow(QMainWindow):
     """Janela principal: discador + contatos em memória + recentes do celular em memória."""
 
     update_requested = pyqtSignal()
     restart_requested = pyqtSignal()
     help_requested = pyqtSignal()
+    settings_requested = pyqtSignal()
     kdeconnect_toggle_requested = pyqtSignal(bool)
 
     def __init__(self, backend: TelephonyBackend):
@@ -2563,6 +3127,13 @@ class DialerWindow(QMainWindow):
         self.btn_bt.setObjectName("linkBtn")
         self.btn_bt.clicked.connect(open_bluetooth_settings)
         sl.addWidget(self.btn_bt)
+
+        self.btn_settings = QPushButton("⚙")
+        self.btn_settings.setObjectName("linkBtn")
+        self.btn_settings.setFixedWidth(30)
+        self.btn_settings.setToolTip(tr("btn_settings_tooltip"))
+        self.btn_settings.clicked.connect(self.settings_requested.emit)
+        sl.addWidget(self.btn_settings)
 
         self.btn_help = QPushButton("?")
         self.btn_help.setObjectName("linkBtn")
@@ -2935,6 +3506,7 @@ class DialerWindow(QMainWindow):
 
     def retranslate_ui(self) -> None:
         self.btn_bt.setText(tr("btn_bluetooth"))
+        self.btn_settings.setToolTip(tr("btn_settings_tooltip"))
         self.btn_help.setToolTip(tr("btn_help_tooltip"))
         self.btn_update.setText(tr("btn_update"))
         self.btn_restart.setText(tr("btn_restart"))
@@ -3209,14 +3781,30 @@ class BTPhoneApp:
         self.backend.transport_state_changed.connect(self.popup.update_audio_route_ui)
         self.backend.error_occurred.connect(self.dialer.show_error)
 
+        self.settings: dict = load_settings()
+        if self.settings.get("language") and not any(
+            a.startswith("--lang") for a in sys.argv[1:]
+        ):
+            set_language(self.settings["language"])
+            self.dialer.retranslate_ui()
+            self.popup.retranslate_ui()
+
+        self.ringtone_player = RingtonePlayer(self.app)
+
         self.dialer.update_requested.connect(self._start_update_download)
         self.dialer.restart_requested.connect(self.restart_app)
         self.dialer.help_requested.connect(self.show_help_dialog)
+        self.dialer.settings_requested.connect(self.show_settings_dialog)
         self.dialer.kdeconnect_toggle_requested.connect(self.set_kdeconnect_enabled)
         self._help_dialog: HelpDiagnosticDialog | None = None
+        self._settings_dialog: SettingsDialog | None = None
 
-        # Ativa a aba KDE Connect automaticamente se o daemon estiver rodando (pode desativar na bandeja)
-        self._kdeconnect_enabled: bool = KDEConnectClient(self.backend.bus).is_running()
+        # Ativa a aba KDE Connect conforme preferência salva ou detecção automática
+        saved_kdec = self.settings.get("kdeconnect_enabled")
+        if saved_kdec is None:
+            self._kdeconnect_enabled = KDEConnectClient(self.backend.bus).is_running()
+        else:
+            self._kdeconnect_enabled = bool(saved_kdec)
         self.dialer.set_kdeconnect_enabled(self._kdeconnect_enabled)
         self.act_kdec_toggle.setChecked(self._kdeconnect_enabled)
 
@@ -3264,6 +3852,10 @@ class BTPhoneApp:
         self.act_check_upd.triggered.connect(lambda: self.check_for_updates(manual=True))
         menu.addAction(self.act_check_upd)
 
+        self.act_settings = QAction(tr("tray_settings"), menu)
+        self.act_settings.triggered.connect(self.show_settings_dialog)
+        menu.addAction(self.act_settings)
+
         self.act_help = QAction(tr("tray_help"), menu)
         self.act_help.triggered.connect(self.show_help_dialog)
         menu.addAction(self.act_help)
@@ -3298,12 +3890,15 @@ class BTPhoneApp:
 
     def switch_language(self, lang: str) -> None:
         set_language(lang)
+        self.settings["language"] = CURRENT_LANG
+        save_settings(self.settings)
         self.act_lang_en.setChecked(CURRENT_LANG == "en")
         self.act_lang_pt.setChecked(CURRENT_LANG == "pt")
         self.act_open.setText(tr("tray_open"))
         self.act_bt.setText(tr("tray_bt_settings"))
         self.act_refresh.setText(tr("tray_refresh_conn"))
         self.act_check_upd.setText(tr("tray_check_updates"))
+        self.act_settings.setText(tr("tray_settings"))
         self.act_help.setText(tr("tray_help"))
         self.act_kdec_toggle.setText(tr("tray_kdec_toggle"))
         self.lang_menu.setTitle(tr("tray_language"))
@@ -3312,14 +3907,55 @@ class BTPhoneApp:
         self.popup.retranslate_ui()
         if self._help_dialog is not None:
             self._help_dialog.retranslate_ui()
+        if self._settings_dialog is not None:
+            self._settings_dialog.retranslate_ui()
         self._on_gateways_changed(self.backend.gateways)
+
+    def _on_settings_changed(self, new_settings: dict) -> None:
+        self.settings.update(new_settings)
+        save_settings(self.settings)
+
+    def _on_wipe_data(self) -> None:
+        self.ringtone_player.stop()
+        removed = wipe_app_data()
+        self.settings = dict(DEFAULT_SETTINGS)
+        self._kdeconnect_enabled = KDEConnectClient(self.backend.bus).is_running()
+        self.act_kdec_toggle.setChecked(self._kdeconnect_enabled)
+        self.dialer.set_kdeconnect_enabled(self._kdeconnect_enabled)
+        if self._settings_dialog is not None:
+            self._settings_dialog.sync_state(self.settings, self._kdeconnect_enabled)
+            self._settings_dialog.show_wipe_feedback(bool(removed))
+        if self._help_dialog is not None and self._help_dialog.isVisible():
+            self._help_dialog.refresh_diagnostics()
 
     def set_kdeconnect_enabled(self, enabled: bool) -> None:
         self._kdeconnect_enabled = bool(enabled)
+        self.settings["kdeconnect_enabled"] = self._kdeconnect_enabled
+        save_settings(self.settings)
         self.act_kdec_toggle.setChecked(self._kdeconnect_enabled)
         self.dialer.set_kdeconnect_enabled(self._kdeconnect_enabled)
+        if self._settings_dialog is not None:
+            self._settings_dialog.sync_state(self.settings, self._kdeconnect_enabled)
         if self._help_dialog is not None and self._help_dialog.isVisible():
             self._help_dialog.refresh_diagnostics()
+
+    def show_settings_dialog(self) -> None:
+        if self._settings_dialog is None:
+            self._settings_dialog = SettingsDialog(
+                self.settings,
+                self.ringtone_player,
+                self._kdeconnect_enabled,
+                self.dialer,
+            )
+            self._settings_dialog.settings_changed.connect(self._on_settings_changed)
+            self._settings_dialog.kdeconnect_toggled.connect(self.set_kdeconnect_enabled)
+            self._settings_dialog.wipe_data_requested.connect(self._on_wipe_data)
+        else:
+            self._settings_dialog.retranslate_ui()
+            self._settings_dialog.sync_state(self.settings, self._kdeconnect_enabled)
+        self._settings_dialog.show()
+        self._settings_dialog.raise_()
+        self._settings_dialog.activateWindow()
 
     def show_help_dialog(self) -> None:
         if self._help_dialog is None:
@@ -3327,9 +3963,6 @@ class BTPhoneApp:
                 self.backend,
                 self.dialer,
                 kdeconnect_getter=lambda: self._kdeconnect_enabled,
-            )
-            self._help_dialog.kdeconnect_toggle_requested.connect(
-                self.set_kdeconnect_enabled
             )
         else:
             self._help_dialog.retranslate_ui()
@@ -3447,6 +4080,14 @@ class BTPhoneApp:
     def _on_calls_changed(self, calls: dict) -> None:
         self.dialer.update_calls(calls)
         self.popup.update_call(calls)
+        has_incoming = any(
+            c.get("state") in ("incoming", "waiting") for c in calls.values()
+        )
+        if has_incoming:
+            if not self.ringtone_player.is_playing():
+                self.ringtone_player.start_loop(self.settings)
+        else:
+            self.ringtone_player.stop()
         if calls:
             self.tray.setIcon(make_phone_icon("#22c55e"))
 
@@ -3463,6 +4104,8 @@ class BTPhoneApp:
             tr("notif_incoming_body", caller=caller),
             urgency=2,
         )
+        if not self.ringtone_player.is_playing():
+            self.ringtone_player.start_loop(self.settings)
 
     def show_dialer(self) -> None:
         self.dialer.showNormal()
@@ -3470,6 +4113,7 @@ class BTPhoneApp:
         self.dialer.activateWindow()
 
     def quit_app(self) -> None:
+        self.ringtone_player.stop()
         self.dialer.force_quit = True
         self.tray.hide()
         self.app.quit()
