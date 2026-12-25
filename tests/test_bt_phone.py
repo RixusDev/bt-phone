@@ -50,9 +50,10 @@ def _install_stubs_if_missing() -> None:
                 setattr(qtnet, name, _DummyBase)
 
             for name in (
-                "QApplication", "QDialog", "QFileDialog", "QFrame", "QGridLayout", "QHBoxLayout", "QLabel",
-                "QLineEdit", "QListWidget", "QListWidgetItem", "QMainWindow",
-                "QMenu", "QPushButton", "QScrollArea", "QSizePolicy", "QSystemTrayIcon",
+                "QApplication", "QCheckBox", "QComboBox", "QDialog", "QFileDialog", "QFrame",
+                "QGridLayout", "QHBoxLayout", "QLabel", "QLineEdit", "QListWidget",
+                "QListWidgetItem", "QMainWindow", "QMenu", "QMessageBox", "QPushButton",
+                "QScrollArea", "QSizePolicy", "QSlider", "QSystemTrayIcon",
                 "QTabWidget", "QVBoxLayout", "QWidget",
             ):
                 setattr(qtwidgets, name, _DummyBase)
@@ -199,6 +200,44 @@ class TestI18n(unittest.TestCase):
         self.assertEqual(bt_phone.detect_language([], {"LANG": "de_DE.UTF-8"}), "en")
         self.assertEqual(bt_phone.detect_language(["--lang=en"], {"LANG": "pt_BR.UTF-8"}), "en")
         self.assertEqual(bt_phone.detect_language(["--lang", "pt"], {"LANG": "en_US.UTF-8"}), "pt")
+
+
+class TestRingtoneAndSettings(unittest.TestCase):
+    def test_generate_builtin_ringtone_wav(self):
+        import tempfile
+        import wave
+
+        with tempfile.TemporaryDirectory() as td:
+            for preset in ("classic", "gentle", "modern", "digital"):
+                wav_path = Path(td) / f"{preset}.wav"
+                bt_phone.generate_builtin_ringtone_wav(preset, wav_path)
+                self.assertTrue(wav_path.exists())
+                with wave.open(str(wav_path), "rb") as wf:
+                    self.assertEqual(wf.getnchannels(), 1)
+                    self.assertGreater(wf.getnframes(), 1000)
+
+    def test_settings_save_load_and_wipe(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            cfg_dir = Path(td) / "cfg"
+            legacy_dir = Path(td) / "legacy"
+            tmp_dir = Path(td) / "tmp"
+            cfg_file = cfg_dir / "settings.json"
+            legacy_dir.mkdir()
+            tmp_dir.mkdir()
+            (tmp_dir / "bt-phone-ringtone-classic.wav").write_bytes(b"RIFF")
+
+            bt_phone.save_settings({"ringtone_enabled": False, "ringtone_volume": 55}, cfg_file)
+            loaded = bt_phone.load_settings(cfg_file)
+            self.assertFalse(loaded["ringtone_enabled"])
+            self.assertEqual(loaded["ringtone_volume"], 55)
+
+            removed = bt_phone.wipe_app_data(cfg_dir, legacy_dir, tmp_dir)
+            self.assertGreaterEqual(len(removed), 3)
+            self.assertFalse(cfg_dir.exists())
+            self.assertFalse(legacy_dir.exists())
+            self.assertFalse((tmp_dir / "bt-phone-ringtone-classic.wav").exists())
 
 
 if __name__ == "__main__":
