@@ -1,6 +1,6 @@
 # BT Phone
 
-[🇺🇸 English](README.md) | [🇧🇷 Português (BR)](README.pt-BR.md)
+[🇺🇸 English](README.md) | [🇧🇷 Português (BR)](README.pt-BR.md) | [🇪🇸 Español](README.es.md)
 
 A lightweight Linux desktop app to **answer, reject, and place regular cellular phone calls from your PC** over Bluetooth using your computer's microphone and speakers/headset.
 
@@ -31,8 +31,8 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
 
 ## Features
 
-- **System tray daemon:** Stays running quietly in the system tray (supports `--minimized` for autostart on login).
-- **Incoming call popup:** Always-on-top window with caller name/number, **Answer / Reject**, call timer, **Mute**, and **DTMF keypad**.
+- **System tray daemon:** Stays running quietly in the system tray (supports `--minimized` and one-click autostart toggle in **Settings `⚙`**).
+- **Incoming call popup & missed call alerts:** Always-on-top window with caller name/number, **Answer / Reject**, call timer, **Mute**, **DTMF keypad**, and subtle desktop notifications for missed calls (RAM-only).
 - **Smart audio routing (`RejectSCO`):**
   - Answer on your **phone** → call audio stays on the phone.
   - Answer or dial from your **PC** → call audio routes automatically to the PC.
@@ -40,9 +40,9 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
 - **Simple dialer:** Numeric keypad with physical keyboard support.
 - **In-memory Contacts & Recents:** Loads contacts and the last 50 calls via Bluetooth PBAP; cleared immediately on disconnect.
 - **Built-in GitHub updater:** Automatically checks GitHub Releases for new versions, verifies the **SHA-256 checksum**, and updates the AppImage in one click with a restart prompt.
-- **Bilingual UI (English & Portuguese):** Automatically follows your system locale (`pt_*` → Portuguese, all other locales → English), with a live language switcher in the system tray menu (or `--lang=en` / `--lang=pt`).
-- **Built-in Help & Diagnostics (`?` button):** Tests PipeWire Telephony, Bluetooth adapter/HFP, connected phone, BlueZ OBEX, Contacts access (PBAP), audio tools (`wpctl`/`pactl`), and optional KDE Connect, showing clear fix instructions if anything is missing.
-- **Settings (`⚙` button) & Optional PC Ringtone:** Toggle incoming call ringtone on the PC (4 built-in tones + custom `.wav`/`.ogg`/`.mp3`/`.flac` file picker, volume slider, test button), toggle the optional KDE Connect tab, and wipe all app-created config/temp data in one click.
+- **Multilingual UI (English, Portuguese & Spanish):** Automatically follows your system locale (`pt_*` → Portuguese, `es_*` → Spanish, all other locales → English), with a live language switcher in the system tray menu (or `--lang=en`, `--lang=pt`, `--lang=es`).
+- **Built-in Help & Diagnostics (`?` button):** Tests PipeWire Telephony, Bluetooth adapter/HFP, connected phone, BlueZ OBEX, Contacts access (PBAP), audio tools (`wpctl`/`pactl`), and optional KDE Connect, showing clear fix instructions plus a **Copy diagnostics** button (anonymized, no personal data) for bug reports.
+- **Settings (`⚙` button) & Optional PC Ringtone:** Toggle incoming call ringtone on the PC (4 built-in tones + custom `.wav`/`.ogg`/`.mp3`/`.flac` file picker, volume slider, test button), toggle the optional KDE Connect tab, and manage data with separate buttons to **Clear temp files**, **Reset settings**, or **Uninstall & delete everything (includes AppImage)**.
 - **Optional KDE Connect integration:** Automatically enabled if KDE Connect is running (and toggleable anytime from **Settings (`⚙`)** or the tray menu). Displays phone battery status and quick actions for **SMS** (`kdeconnect-sms`), **Ring phone**, **Send file**, and **Ping**.
 - **Lightweight:** ~40 MB RAM and ~0 MB VRAM (pure PyQt6 `QWidget`, no Electron/WebEngine).
 
@@ -56,7 +56,20 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
   ```bash
   # Arch / CachyOS
   sudo pacman -S python-pyqt6 python-dbus fuse2
+
+  # Debian 13 (Trixie) / Raspberry Pi OS (ARM64) — run directly from source
+  sudo apt install python3-pyqt6 python3-dbus bluez pipewire wireplumber
+  python3 bt_phone.py
   ```
+  > **Note for Debian / Raspberry Pi:** **PipeWire 1.4+** (e.g. Debian 13 Trixie or newer) is required for native `org.pipewire.Telephony`. Since the release AppImage is currently `x86_64`, run `python3 bt_phone.py` directly on ARM64 / Raspberry Pi.
+
+## Verified Compatibility
+
+| Distro / Desktop | Arch | Phone | Result |
+| :--- | :--- | :--- | :--- |
+| CachyOS / KDE Plasma 6 (Wayland) | x86_64 | Samsung Galaxy S23 FE (Android) | ✅ Verified (calls, PC ↔ Phone audio, contacts, recents, KDE Connect) |
+
+*Tested on another distro, desktop, iPhone, or Raspberry Pi? Open an issue or PR to add your report!*
 
 ## Usage
 
@@ -99,7 +112,7 @@ Go to **System Settings → Autostart**, add `BT-Phone-x86_64.AppImage`, and pas
 
 ## Uninstall
 
-You can click **Delete all data created by app** inside **Settings (`⚙`)** (which removes `~/.config/bt-phone/` and temporary ringtone files), then delete the `BT-Phone-x86_64.AppImage` file (and remove it from **System Settings → Autostart** and your app menu if you added shortcuts).
+Open **Settings (`⚙`)** and click **Uninstall & delete everything (includes AppImage)** — it safely closes BT Phone and removes temporary files, `~/.config/bt-phone/`, menu/autostart shortcuts, icon, and the `.AppImage` file itself. You can also clear only temporary files or reset settings separately without uninstalling.
 
 ## Building the AppImage
 
