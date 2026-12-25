@@ -57,10 +57,13 @@ from PyQt6.QtWidgets import (
 )
 
 APP_NAME = "BT Phone"
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.6.0"
 SETTINGS_DIR = Path.home() / ".config" / "bt-phone"
 SETTINGS_FILE = SETTINGS_DIR / "settings.json"
 LEGACY_DATA_DIR = Path.home() / ".local" / "share" / "bt-phone"
+DESKTOP_MENU_FILE = Path.home() / ".local" / "share" / "applications" / "bt-phone.desktop"
+DESKTOP_AUTOSTART_FILE = Path.home() / ".config" / "autostart" / "bt-phone.desktop"
+INSTALLED_ICON_FILE = Path.home() / ".local" / "share" / "icons" / "hicolor" / "scalable" / "apps" / "bt-phone.svg"
 
 DEFAULT_SETTINGS: dict = {
     "ringtone_enabled": True,
@@ -170,6 +173,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "notif_updated_body": "Reinicie o BT Phone para aplicar a atualização.",
         "notif_incoming_title": "Chamada recebida",
         "notif_incoming_body": "{caller} está ligando para o seu celular.",
+        "notif_missed_title": "Chamada perdida",
+        "notif_missed_body": "Você perdeu uma ligação de {caller}.",
         "unknown_number": "Número desconhecido",
         "btn_help_tooltip": "Ajuda e Diagnóstico",
         "tray_help": "Ajuda e Diagnóstico",
@@ -177,6 +182,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "help_tab_diag": "Diagnóstico",
         "help_tab_guide": "Como configurar",
         "help_btn_retest": "Testar novamente",
+        "help_btn_copy": "📋 Copiar diagnóstico",
+        "help_copied": "Diagnóstico copiado! (sem dados pessoais)",
         "help_btn_close": "Fechar",
         "help_summary_ok": "Tudo certo! Todos os requisitos estão funcionando.",
         "help_summary_warn": "Quase pronto — veja os avisos abaixo para liberar tudo.",
@@ -248,13 +255,22 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "settings_btn_stop": "⏹  Parar",
         "settings_sec_integrations": "Integrações",
         "settings_kdec_enable": "Ativar aba KDE Connect (SMS, bateria e arquivos)",
+        "settings_autostart_enable": "Iniciar minimizado na bandeja ao ligar o PC",
         "settings_sec_data": "Dados do aplicativo",
-        "settings_data_desc": "O BT Phone nunca salva contatos nem histórico de chamadas no disco. Apenas suas preferências (toque, volume, idioma) ficam em ~/.config/bt-phone/settings.json.",
-        "settings_btn_wipe": "🗑️  Apagar tudo criado pelo aplicativo",
-        "settings_wipe_confirm_title": "Apagar dados do aplicativo?",
-        "settings_wipe_confirm_body": "Isso vai apagar a pasta de configurações (~/.config/bt-phone) e arquivos temporários de toque criados pelo BT Phone, restaurando os padrões.\n\nO arquivo AppImage não será apagado. Deseja continuar?",
-        "settings_wipe_done": "Dados apagados com sucesso e configurações restauradas.",
-        "settings_wipe_nothing": "Nenhum arquivo salvo encontrado. Configurações restauradas.",
+        "settings_data_desc": "O BT Phone nunca salva contatos nem histórico de chamadas no disco. Apenas suas preferências ficam em ~/.config/bt-phone/settings.json e os toques gerados ficam em /tmp.",
+        "settings_btn_clear_tmp": "🧹  Limpar temporários",
+        "settings_btn_reset_cfg": "↺  Restaurar padrões",
+        "settings_btn_uninstall": "🗑️  Desinstalar e apagar tudo (inclui o AppImage)",
+        "settings_btn_uninstall_src": "🗑️  Remover dados e atalhos (modo código-fonte)",
+        "settings_tmp_done": "{count} arquivo(s) temporário(s) removido(s).",
+        "settings_tmp_nothing": "Nenhum arquivo temporário encontrado.",
+        "settings_reset_confirm_title": "Restaurar configurações?",
+        "settings_reset_confirm_body": "Isso vai apagar suas preferências (~/.config/bt-phone) e voltar o BT Phone para os padrões.\n\nO aplicativo (.AppImage) e seus atalhos serão mantidos. Continuar?",
+        "settings_reset_done": "Configurações apagadas e restauradas para o padrão.",
+        "settings_reset_nothing": "Nenhuma configuração salva encontrada. Padrões restaurados.",
+        "settings_uninstall_confirm_title": "Desinstalar BT Phone completamente?",
+        "settings_uninstall_confirm_body": "ATENÇÃO: Isso vai encerrar o BT Phone e remover permanentemente:\n\n• Arquivos temporários (/tmp)\n• Configurações (~/.config/bt-phone)\n• Atalhos do menu, autostart e ícone\n• O próprio arquivo AppImage ({appimage})\n\nTem certeza que deseja desinstalar tudo?",
+        "settings_uninstall_confirm_body_src": "Isso vai remover permanentemente:\n\n• Arquivos temporários (/tmp)\n• Configurações (~/.config/bt-phone)\n• Atalhos do menu, autostart e ícone\n\n(Como está rodando direto do código-fonte, o bt_phone.py não será apagado.) Continuar?",
         "kdec_msg_ring": "Tocando o celular ({name})...",
         "kdec_msg_ping": "Ping enviado para {name}!",
         "kdec_msg_file": "Arquivo '{fname}' enviado para {name}!",
@@ -379,6 +395,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "notif_updated_body": "Restart BT Phone to apply the update.",
         "notif_incoming_title": "Incoming call",
         "notif_incoming_body": "{caller} is calling your phone.",
+        "notif_missed_title": "Missed call",
+        "notif_missed_body": "You missed a call from {caller}.",
         "unknown_number": "Unknown number",
         "btn_help_tooltip": "Help & Diagnostics",
         "tray_help": "Help & Diagnostics",
@@ -386,6 +404,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "help_tab_diag": "Diagnostics",
         "help_tab_guide": "Setup Guide",
         "help_btn_retest": "Run checks again",
+        "help_btn_copy": "📋 Copy diagnostics",
+        "help_copied": "Diagnostics copied! (no personal data)",
         "help_btn_close": "Close",
         "help_summary_ok": "All good! Every requirement is working properly.",
         "help_summary_warn": "Almost ready — check the warnings below to enable everything.",
@@ -457,13 +477,22 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "settings_btn_stop": "⏹  Stop",
         "settings_sec_integrations": "Integrations",
         "settings_kdec_enable": "Enable KDE Connect tab (SMS, battery & files)",
+        "settings_autostart_enable": "Start minimized in system tray on login",
         "settings_sec_data": "Application Data",
-        "settings_data_desc": "BT Phone never saves contacts or call history to disk. Only your preferences (ringtone, volume, language) are stored in ~/.config/bt-phone/settings.json.",
-        "settings_btn_wipe": "🗑️  Delete all data created by app",
-        "settings_wipe_confirm_title": "Delete application data?",
-        "settings_wipe_confirm_body": "This will delete the settings folder (~/.config/bt-phone) and temporary ringtone files created by BT Phone, resetting everything to defaults.\n\nYour AppImage file will not be deleted. Continue?",
-        "settings_wipe_done": "App data deleted and settings reset to defaults.",
-        "settings_wipe_nothing": "No saved data found. Settings reset to defaults.",
+        "settings_data_desc": "BT Phone never saves contacts or call history to disk. Only your preferences are stored in ~/.config/bt-phone/settings.json and generated ringtones in /tmp.",
+        "settings_btn_clear_tmp": "🧹  Clear temp files",
+        "settings_btn_reset_cfg": "↺  Reset settings",
+        "settings_btn_uninstall": "🗑️  Uninstall & delete everything (includes AppImage)",
+        "settings_btn_uninstall_src": "🗑️  Remove data & shortcuts (source mode)",
+        "settings_tmp_done": "Removed {count} temporary item(s).",
+        "settings_tmp_nothing": "No temporary files found.",
+        "settings_reset_confirm_title": "Reset settings?",
+        "settings_reset_confirm_body": "This will delete your saved preferences (~/.config/bt-phone) and restore BT Phone defaults.\n\nYour AppImage and shortcuts will not be removed. Continue?",
+        "settings_reset_done": "Settings deleted and restored to defaults.",
+        "settings_reset_nothing": "No saved settings found. Defaults restored.",
+        "settings_uninstall_confirm_title": "Completely uninstall BT Phone?",
+        "settings_uninstall_confirm_body": "WARNING: This will close BT Phone and permanently delete:\n\n• Temporary files (/tmp)\n• Saved settings (~/.config/bt-phone)\n• App menu shortcut, autostart entry, and icon\n• The AppImage file itself ({appimage})\n\nAre you sure you want to uninstall everything?",
+        "settings_uninstall_confirm_body_src": "This will permanently delete:\n\n• Temporary files (/tmp)\n• Saved settings (~/.config/bt-phone)\n• App menu shortcut, autostart entry, and icon\n\n(Running from source, so bt_phone.py will not be deleted.) Continue?",
         "kdec_msg_ring": "Ringing phone ({name})...",
         "kdec_msg_ping": "Ping sent to {name}!",
         "kdec_msg_file": "File '{fname}' sent to {name}!",
@@ -493,38 +522,261 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
             "<h3 style='color:#93c5fd;'>4. Optional KDE Connect Integration</h3>"
             "<p>If <b>KDE Connect</b> is installed and paired on the same Wi-Fi network, the optional <b>KDE Connect</b> "
             "tab shows phone battery and quick actions for <b>SMS, Ring phone, Send file, and Ping</b>. "
-            "You can toggle this tab on or off anytime from the system tray menu.</p>"
+            "You can toggle this tab on or off anytime from Settings (⚙) or the system tray menu.</p>"
             "<h3 style='color:#93c5fd;'>5. Privacy & Autostart</h3>"
             "<p>Contacts and call history live <b>in RAM only</b> and are cleared on disconnect. "
-            "To start minimized on KDE Plasma login, add the AppImage in "
-            "<b>System Settings → Autostart</b> with the <code>--minimized</code> argument.</p>"
+            "You can enable autostart directly in <b>Settings (⚙)</b>.</p>"
+        ),
+    },
+    "es": {
+        "bt_phone_default": "Teléfono Bluetooth",
+        "your_pc": "tu PC",
+        "pbap_denied": (
+            "Acceso a contactos no autorizado en el teléfono.\n"
+            "En tu teléfono, abre Bluetooth → engranaje junto a '{host}' → activa 'Acceso a contactos' y haz clic en Actualizar."
+        ),
+        "pbap_transfer_fail": "Error al transferir los contactos desde el teléfono.",
+        "pbap_load_err": "No se pudieron cargar los datos del teléfono: {err}",
+        "pbap_timeout": "Tiempo agotado al leer los contactos del teléfono. Haz clic en Actualizar para intentarlo de nuevo.",
+        "contacts_disconnected": "Conecta un teléfono para ver los contactos.",
+        "history_disconnected": "Conecta un teléfono para ver el historial de llamadas.",
+        "contacts_loading": "Cargando contactos del teléfono...",
+        "history_loading": "Cargando historial de llamadas...",
+        "contacts_loaded": "{count} contacto(s) en memoria",
+        "contacts_empty": "No se encontraron contactos en el teléfono.",
+        "history_loaded": "{count} llamada(s) reciente(s) del teléfono en memoria",
+        "history_empty": "No se encontraron llamadas recientes en el teléfono.",
+        "err_no_phone": "No hay ningún teléfono conectado por Bluetooth (perfil Llamadas/HFP).",
+        "err_dial": "Error al marcar: {err}",
+        "err_answer": "Error al contestar: {err}",
+        "err_hangup": "Error al colgar: {err}",
+        "err_sha_missing": "No se encontró el checksum SHA-256 en esta versión. Actualización cancelada por seguridad.",
+        "err_not_elf": "El archivo descargado no es un AppImage válido.",
+        "err_sha_mismatch": "¡Falló la verificación SHA-256! El archivo descargado no coincide con la versión publicada.",
+        "err_py_incomplete": "El archivo bt_phone.py descargado parece incompleto.",
+        "err_update_failed": "Error al actualizar: {err}",
+        "err_check_updates": "Error al buscar actualizaciones: {err}",
+        "call_window_title": "{app} — Llamada",
+        "call_incoming_title": "Llamada entrante",
+        "call_unknown": "Desconocido",
+        "call_hidden_number": "Número oculto",
+        "btn_answer": "Contestar",
+        "btn_reject": "Rechazar",
+        "btn_mute": "Silenciar",
+        "btn_muted": "Silenciado",
+        "btn_keypad": "Teclado",
+        "btn_hangup": "Colgar",
+        "btn_pull_pc": "🖥️  Pasar audio al PC",
+        "btn_send_phone": "📱  Pasar audio al teléfono",
+        "audio_pc": "🔊 Audio actual: PC",
+        "audio_phone": "📱 Audio actual: Teléfono",
+        "state_incoming": "📞 Llamada entrante...",
+        "state_dialing": "Marcando...",
+        "state_alerting": "Llamando...",
+        "state_active_timer": "🟢 En llamada • {mins:02d}:{rem:02d}",
+        "state_active": "🟢 En llamada",
+        "state_other": "Estado: {state}",
+        "status_waiting": "Esperando teléfono Bluetooth...",
+        "status_connected": "Conectado: {name}",
+        "status_connect_prompt": "Conecta tu teléfono por Bluetooth",
+        "btn_bluetooth": "Bluetooth",
+        "btn_update": "Actualizar",
+        "btn_restart": "Reiniciar",
+        "update_available_banner": "Nueva versión disponible: {tag}",
+        "update_downloading": "Descargando actualización... {pct}%",
+        "update_done_banner": "¡Actualizado a {tag}! Reinicia la app para aplicar.",
+        "tab_dialer": "Marcador",
+        "tab_contacts": "Contactos",
+        "tab_recents": "Recientes",
+        "placeholder_number": "Ingresa el número...",
+        "tooltip_backspace": "Borrar",
+        "btn_plus_ddi": "+ (Código)",
+        "btn_clear": "Limpiar",
+        "btn_call": "📞  Llamar",
+        "placeholder_search": "Buscar contacto o número...",
+        "btn_refresh": "Actualizar",
+        "btn_call_contact": "📞  Llamar al contacto seleccionado",
+        "btn_call_history": "📞  Devolver llamada seleccionada",
+        "no_search_match": "Ningún contacto coincide con la búsqueda.",
+        "missed_label": "✕ Perdida",
+        "footer_tray": "v{ver} • Sigue activo en la bandeja del sistema al cerrar",
+        "tray_waiting": "{app} — Esperando teléfono Bluetooth",
+        "tray_connected": "{app} — Conectado: {name}",
+        "tray_disconnected": "{app} — Ningún teléfono Bluetooth conectado",
+        "tray_open": "Abrir Marcador",
+        "tray_bt_settings": "Configuración de Bluetooth",
+        "tray_refresh_conn": "Actualizar conexión",
+        "tray_check_updates": "Buscar actualizaciones",
+        "tray_language": "Idioma / Language",
+        "tray_quit": "Salir",
+        "notif_up_to_date": "Ya tienes la versión más reciente (v{ver}).",
+        "notif_update_title": "{app} — Actualización disponible",
+        "notif_update_body": "La versión {tag} está disponible en GitHub. Abre BT Phone para actualizar.",
+        "notif_updated_title": "{app} actualizado a {tag}",
+        "notif_updated_body": "Reinicia BT Phone para aplicar la actualización.",
+        "notif_incoming_title": "Llamada entrante",
+        "notif_incoming_body": "{caller} está llamando a tu teléfono.",
+        "notif_missed_title": "Llamada perdida",
+        "notif_missed_body": "Perdiste una llamada de {caller}.",
+        "unknown_number": "Número desconocido",
+        "btn_help_tooltip": "Ayuda y Diagnóstico",
+        "tray_help": "Ayuda y Diagnóstico",
+        "help_window_title": "{app} — Ayuda y Diagnóstico",
+        "help_tab_diag": "Diagnóstico",
+        "help_tab_guide": "Guía de configuración",
+        "help_btn_retest": "Probar de nuevo",
+        "help_btn_copy": "📋 Copiar diagnóstico",
+        "help_copied": "¡Diagnóstico copiado! (sin datos personales)",
+        "help_btn_close": "Cerrar",
+        "help_summary_ok": "¡Todo bien! Todos los requisitos funcionan correctamente.",
+        "help_summary_warn": "Casi listo — revisa los avisos abajo para activar todo.",
+        "help_summary_err": "Se encontraron {count} problema(s). Mira cómo resolverlos abajo.",
+        "diag_pw_name": "Servicio PipeWire Telephony",
+        "diag_pw_ok": "Activo en el D-Bus de sesión (org.pipewire.Telephony).",
+        "diag_pw_err": "No se encontró el servicio org.pipewire.Telephony.",
+        "diag_pw_fix": "Requiere PipeWire 1.4+ y WirePlumber 0.5+ con perfil Bluetooth hfp_hf activo. Prueba: systemctl --user restart pipewire wireplumber",
+        "diag_bt_name": "Adaptador Bluetooth y perfil Handsfree",
+        "diag_bt_ok": "Adaptador encendido y anunciando el perfil Handsfree (HFP).",
+        "diag_bt_off": "El adaptador Bluetooth está apagado o no se encontró.",
+        "diag_bt_off_fix": "Enciende el Bluetooth en la Configuración del Sistema o revisa tu adaptador USB Bluetooth.",
+        "diag_bt_nohfp": "Bluetooth encendido, pero el perfil Handsfree (0000111e) no está anunciado.",
+        "diag_bt_nohfp_fix": "Reinicia WirePlumber (systemctl --user restart wireplumber) y verifica que PipeWire 1.4+ esté instalado.",
+        "diag_phone_name": "Teléfono conectado (Llamadas HFP)",
+        "diag_phone_ok": "Conectado a: {name}.",
+        "diag_phone_warn": "Ningún teléfono conectado para llamadas en este momento.",
+        "diag_phone_fix": "Empareja tu teléfono por Bluetooth y activa 'Llamadas telefónicas' en la configuración Bluetooth de '{host}' en el teléfono.",
+        "diag_obex_name": "Servicio BlueZ OBEX (Contactos y Recientes)",
+        "diag_obex_ok": "Servicio org.bluez.obex activo.",
+        "diag_obex_err": "El servicio org.bluez.obex no está ejecutándose.",
+        "diag_obex_fix": "Instala bluez-obex y activa el servicio: systemctl --user enable --now obex",
+        "diag_pbap_name": "Permiso de Contactos y Recientes (PBAP)",
+        "diag_pbap_ok": "{contacts} contacto(s) y {history} llamada(s) reciente(s) en memoria.",
+        "diag_pbap_wait": "Conecta primero un teléfono para probar el acceso a contactos.",
+        "diag_pbap_warn": "Aún no se cargaron contactos ni historial.",
+        "diag_pbap_fix": "Android: Bluetooth → engranaje de '{host}' → activa 'Acceso a contactos'. iPhone: Ajustes → Bluetooth → (i) → activa 'Sincronizar contactos'. Luego haz clic en Actualizar.",
+        "diag_audio_name": "Control de audio (Silenciar y cambio PC ↔ Teléfono)",
+        "diag_audio_ok": "wpctl y pactl disponibles.",
+        "diag_audio_warn": "Herramienta(s) faltante(s): {missing}.",
+        "diag_audio_fix": "Instala wireplumber (wpctl) y pipewire-pulse / libpulse (pactl) para Silenciar y cambiar audio PC ↔ Teléfono.",
+        "diag_kdec_name": "KDE Connect (opcional — SMS, batería y archivos)",
+        "diag_kdec_disabled": "Integración desactivada (puedes activarla en Configuración ⚙ o en la bandeja).",
+        "diag_kdec_ok": "Conectado a {name} por Wi-Fi (batería: {battery}).",
+        "diag_kdec_no_dev": "KDE Connect activo, pero ningún teléfono emparejado es accesible por Wi-Fi.",
+        "diag_kdec_no_dev_fix": "Abre la app KDE Connect en tu teléfono y en el PC en la misma red Wi-Fi para emparejar.",
+        "diag_kdec_err": "No se encontró el servicio org.kde.kdeconnect.",
+        "diag_kdec_fix": "Instala KDE Connect (ej.: sudo pacman -S kdeconnect) y ábrelo para iniciar el demonio.",
+        "tab_kdeconnect": "KDE Connect",
+        "tray_kdec_toggle": "Integración KDE Connect",
+        "kdec_title_none": "Ningún teléfono en KDE Connect",
+        "kdec_sub_offline": "Abre KDE Connect en tu teléfono en la misma red Wi-Fi.",
+        "kdec_sub_missing": "KDE Connect no está ejecutándose en este PC.",
+        "kdec_battery_charging": "🔋 {pct}% • Cargando",
+        "kdec_battery": "🔋 {pct}%",
+        "kdec_battery_unknown": "Conectado por Wi-Fi",
+        "kdec_btn_sms": "💬  Abrir SMS",
+        "kdec_btn_ring": "🔔  Hacer sonar",
+        "kdec_btn_file": "📎  Enviar archivo",
+        "kdec_btn_ping": "📡  Enviar Ping",
+        "kdec_btn_app": "⚙️  Abrir KDE Connect",
+        "kdec_btn_disable": "Desactivar esta pestaña",
+        "btn_settings_tooltip": "Configuración",
+        "tray_settings": "Configuración",
+        "settings_window_title": "{app} — Configuración",
+        "settings_sec_ringtone": "Tono en el PC",
+        "settings_ringtone_enable": "Reproducir tono en el PC al recibir llamadas",
+        "settings_ringtone_label": "Tono:",
+        "preset_classic": "Clásico",
+        "preset_gentle": "Suave",
+        "preset_modern": "Moderno",
+        "preset_digital": "Digital",
+        "preset_custom": "Archivo de audio personalizado...",
+        "settings_btn_choose_audio": "Elegir audio...",
+        "settings_no_custom_file": "Ningún archivo seleccionado",
+        "settings_audio_dialog": "Elegir archivo de tono",
+        "settings_volume_label": "Volumen: {vol}%",
+        "settings_btn_test": "▶  Probar tono",
+        "settings_btn_stop": "⏹  Detener",
+        "settings_sec_integrations": "Integraciones y Sistema",
+        "settings_kdec_enable": "Activar pestaña KDE Connect (SMS, batería y archivos)",
+        "settings_autostart_enable": "Iniciar minimizado en la bandeja al encender el PC",
+        "settings_sec_data": "Datos de la aplicación",
+        "settings_data_desc": "BT Phone nunca guarda contactos ni historial en disco. Solo tus preferencias se guardan en ~/.config/bt-phone/settings.json y los tonos generados en /tmp.",
+        "settings_btn_clear_tmp": "🧹  Limpiar temporales",
+        "settings_btn_reset_cfg": "↺  Restaurar valores",
+        "settings_btn_uninstall": "🗑️  Desinstalar y borrar todo (incluye AppImage)",
+        "settings_btn_uninstall_src": "🗑️  Borrar datos y accesos (modo código fuente)",
+        "settings_tmp_done": "Se eliminaron {count} elemento(s) temporal(es).",
+        "settings_tmp_nothing": "No se encontraron archivos temporales.",
+        "settings_reset_confirm_title": "¿Restaurar configuración?",
+        "settings_reset_confirm_body": "Esto borrará tus preferencias (~/.config/bt-phone) y volverá BT Phone a los valores predeterminados.\n\nEl AppImage y los accesos directos se mantendrán. ¿Continuar?",
+        "settings_reset_done": "Configuración borrada y restaurada a los valores predeterminados.",
+        "settings_reset_nothing": "No se encontró configuración guardada. Valores restaurados.",
+        "settings_uninstall_confirm_title": "¿Desinstalar BT Phone por completo?",
+        "settings_uninstall_confirm_body": "ATENCIÓN: Esto cerrará BT Phone y eliminará permanentemente:\n\n• Archivos temporales (/tmp)\n• Configuración guardada (~/.config/bt-phone)\n• Acceso del menú, inicio automático e icono\n• El propio archivo AppImage ({appimage})\n\n¿Seguro que deseas desinstalar todo?",
+        "settings_uninstall_confirm_body_src": "Esto eliminará permanentemente:\n\n• Archivos temporales (/tmp)\n• Configuración guardada (~/.config/bt-phone)\n• Acceso del menú, inicio automático e icono\n\n(Ejecutando desde código fuente, bt_phone.py no será eliminado.) ¿Continuar?",
+        "kdec_msg_ring": "Haciendo sonar el teléfono ({name})...",
+        "kdec_msg_ping": "¡Ping enviado a {name}!",
+        "kdec_msg_file": "¡Archivo '{fname}' enviado a {name}!",
+        "kdec_msg_err": "Error de KDE Connect: {err}",
+        "kdec_file_dialog": "Elegir archivo para enviar al teléfono",
+        "guide_html": (
+            "<h3 style='color:#93c5fd; margin-top:0;'>1. Permisos en Android</h3>"
+            "<p>Empareja tu teléfono con tu PC (<b>{host}</b>). Luego en tu teléfono abre "
+            "<b>Ajustes → Bluetooth</b>, toca el <b>engranaje</b> junto a <b>{host}</b> y configura:</p>"
+            "<ul>"
+            "<li><b>Llamadas telefónicas:</b> <span style='color:#4ade80;'>ACTIVADO</span> (obligatorio para contestar y marcar)</li>"
+            "<li><b>Acceso a contactos:</b> <span style='color:#4ade80;'>ACTIVADO</span> (para Contactos, Recientes e identificador)</li>"
+            "<li><b>Audio multimedia:</b> <span style='color:#fbbf24;'>DESACTIVADO</span> (recomendado para seguir escuchando videos y música en el teléfono)</li>"
+            "</ul>"
+            "<h3 style='color:#93c5fd;'>2. Permisos en iPhone (iOS)</h3>"
+            "<p>Empareja tu iPhone con <b>{host}</b>. En <b>Ajustes → Bluetooth</b>, toca el icono <b>(i)</b> junto a <b>{host}</b>:</p>"
+            "<ul>"
+            "<li><b>Sincronizar contactos:</b> <span style='color:#4ade80;'>ACTIVADO</span> (activa Recientes y Todos los contactos)</li>"
+            "<li>Las llamadas (HFP) funcionan automáticamente al emparejar.</li>"
+            "</ul>"
+            "<h3 style='color:#93c5fd;'>3. Audio inteligente</h3>"
+            "<ul>"
+            "<li>Si <b>contestas en el teléfono</b>, el audio se queda en el teléfono.</li>"
+            "<li>Si <b>contestas o llamas desde el PC</b>, el audio va a tus auriculares/micrófono del PC.</li>"
+            "<li>Durante la llamada, usa el botón del popup para cambiar <b>PC ↔ Teléfono</b> cuando quieras.</li>"
+            "</ul>"
+            "<h3 style='color:#93c5fd;'>4. Integración opcional con KDE Connect</h3>"
+            "<p>Si <b>KDE Connect</b> está instalado y emparejado en la misma red Wi-Fi, la pestaña opcional <b>KDE Connect</b> "
+            "muestra la batería y accesos rápidos para <b>SMS, Hacer sonar, Enviar archivo y Ping</b>. "
+            "Puedes activarla o desactivarla en Configuración (⚙) o desde la bandeja.</p>"
+            "<h3 style='color:#93c5fd;'>5. Privacidad e inicio automático</h3>"
+            "<p>Contactos e historial viven <b>solo en memoria RAM</b> y se borran al desconectar. "
+            "Puedes activar el inicio automático directamente en <b>Configuración (⚙)</b>.</p>"
         ),
     },
 }
 
 
 def detect_language(argv: list[str] | None = None, env: dict[str, str] | None = None) -> str:
-    """Detecta idioma por CLI (--lang=en/pt) ou locale do sistema (pt* -> pt, resto -> en)."""
+    """Detecta idioma por CLI (--lang=en/pt/es) ou locale do sistema (pt* -> pt, es* -> es, resto -> en)."""
     args = sys.argv[1:] if argv is None else argv
     for i, arg in enumerate(args):
+        val = ""
         if arg.startswith("--lang="):
             val = arg.split("=", 1)[1].strip().lower()
-            if val.startswith("pt"):
-                return "pt"
-            if val.startswith("en"):
-                return "en"
         elif arg == "--lang" and i + 1 < len(args):
             val = args[i + 1].strip().lower()
-            if val.startswith("pt"):
-                return "pt"
-            if val.startswith("en"):
-                return "en"
+        if val.startswith("pt"):
+            return "pt"
+        if val.startswith("es"):
+            return "es"
+        if val.startswith("en"):
+            return "en"
 
     environ = os.environ if env is None else env
     for var in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):
         val = (environ.get(var) or "").strip().lower()
         if val and val != "c" and val != "posix":
-            return "pt" if val.startswith("pt") else "en"
+            if val.startswith("pt"):
+                return "pt"
+            if val.startswith("es"):
+                return "es"
+            return "en"
     return "en"
 
 
@@ -533,7 +785,13 @@ CURRENT_LANG = detect_language()
 
 def set_language(lang: str) -> str:
     global CURRENT_LANG
-    CURRENT_LANG = "pt" if str(lang).lower().startswith("pt") else "en"
+    low = str(lang).lower()
+    if low.startswith("pt"):
+        CURRENT_LANG = "pt"
+    elif low.startswith("es"):
+        CURRENT_LANG = "es"
+    else:
+        CURRENT_LANG = "en"
     return CURRENT_LANG
 
 
@@ -687,7 +945,7 @@ QTabWidget::pane {
 QTabBar::tab {
     background-color: #242832;
     color: #9ca3af;
-    padding: 8px 11px;
+    padding: 8px 10px;
     border-top-left-radius: 8px;
     border-top-right-radius: 8px;
     margin-right: 3px;
@@ -743,12 +1001,82 @@ def save_settings(cfg: dict, path: Path | None = None) -> None:
         pass
 
 
-def wipe_app_data(
+def get_safe_appimage_path(env_val: str | None = None) -> Path | None:
+    """Retorna o Path do AppImage apenas se for um arquivo regular ELF do usuário atual."""
+    raw = os.environ.get("APPIMAGE") if env_val is None else env_val
+    if not raw or not isinstance(raw, str):
+        return None
+    p = Path(raw)
+    try:
+        if p.is_symlink() or not p.is_file():
+            return None
+        st = p.lstat()
+        if hasattr(os, "getuid") and st.st_uid != os.getuid():
+            return None
+        if not p.name.lower().endswith(".appimage"):
+            return None
+        with open(p, "rb") as f:
+            if f.read(4) != b"\x7fELF":
+                return None
+        return p.resolve()
+    except OSError:
+        return None
+
+
+def _is_owned_non_symlink(path: Path) -> bool:
+    try:
+        if path.is_symlink():
+            return False
+        st = path.lstat()
+        if hasattr(os, "getuid") and st.st_uid != os.getuid():
+            return False
+        return True
+    except OSError:
+        return False
+
+
+def clear_temp_files(
+    tmp_dir: Path | None = None,
+    appimage_path: str | None = None,
+) -> list[str]:
+    """Apaga apenas arquivos temporários regeneráveis do usuário atual (sem seguir symlinks)."""
+    removed: list[str] = []
+    tmp_root = tmp_dir or Path(tempfile.gettempdir())
+    try:
+        for p in tmp_root.glob("bt-phone-ringtone-*.wav"):
+            if _is_owned_non_symlink(p) and p.is_file():
+                try:
+                    p.unlink(missing_ok=True)
+                    removed.append(str(p))
+                except Exception:
+                    pass
+        for d in tmp_root.glob("bt-phone-pbap-*"):
+            if _is_owned_non_symlink(d) and d.is_dir():
+                try:
+                    shutil.rmtree(d)
+                    removed.append(str(d))
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+    ai = get_safe_appimage_path(appimage_path)
+    if ai:
+        upd_tmp = ai.with_name(ai.name + ".update.tmp")
+        if _is_owned_non_symlink(upd_tmp) and upd_tmp.is_file():
+            try:
+                upd_tmp.unlink(missing_ok=True)
+                removed.append(str(upd_tmp))
+            except Exception:
+                pass
+    return removed
+
+
+def reset_settings_data(
     settings_dir: Path | None = None,
     legacy_dir: Path | None = None,
-    tmp_dir: Path | None = None,
 ) -> list[str]:
-    """Apaga todos os arquivos/pastas criados pelo BT Phone (configurações e WAVs temporários)."""
+    """Apaga apenas as configurações salvas (~/.config/bt-phone e legado), mantendo o app."""
     removed: list[str] = []
     for folder in (settings_dir or SETTINGS_DIR, legacy_dir or LEGACY_DATA_DIR):
         if folder.exists():
@@ -757,16 +1085,120 @@ def wipe_app_data(
                 removed.append(str(folder))
             except Exception:
                 pass
-    tmp_root = tmp_dir or Path(tempfile.gettempdir())
+    return removed
+
+
+def is_autostart_enabled(autostart_file: Path | None = None) -> bool:
+    target = autostart_file or DESKTOP_AUTOSTART_FILE
+    return target.exists()
+
+
+def set_autostart_enabled(
+    enabled: bool,
+    autostart_file: Path | None = None,
+    exec_cmd: str | None = None,
+) -> bool:
+    """Cria ou remove ~/.config/autostart/bt-phone.desktop com --minimized."""
+    target = autostart_file or DESKTOP_AUTOSTART_FILE
+    if not enabled:
+        try:
+            target.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return False
+
+    if exec_cmd is None:
+        safe_ai = get_safe_appimage_path()
+        if safe_ai is not None:
+            exec_cmd = f'"{safe_ai}" --minimized'
+        else:
+            exec_cmd = f'"{sys.executable}" "{Path(__file__).resolve()}" --minimized'
+
+    icon_val = str(INSTALLED_ICON_FILE) if INSTALLED_ICON_FILE.exists() else "bt-phone"
+    content = (
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        f"Name={APP_NAME}\n"
+        "Comment=Bluetooth phone dialer and call manager for Linux\n"
+        f"Exec={exec_cmd}\n"
+        f"Icon={icon_val}\n"
+        "Terminal=false\n"
+        "X-GNOME-Autostart-enabled=true\n"
+        "X-KDE-autostart-after=panel\n"
+    )
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8")
+    return True
+
+
+def _cmd_first_line(cmd: list[str]) -> str:
     try:
-        for p in tmp_root.glob("bt-phone-ringtone-*.wav"):
-            try:
-                p.unlink(missing_ok=True)
-                removed.append(str(p))
-            except Exception:
-                pass
+        out = subprocess.check_output(cmd, text=True, stderr=subprocess.STDOUT, timeout=2)
+        for line in out.splitlines():
+            if line.strip():
+                return line.strip()
     except Exception:
         pass
+    return "unknown"
+
+
+def _read_distro_name() -> str:
+    try:
+        for line in Path("/etc/os-release").read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("PRETTY_NAME="):
+                return line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return "Linux"
+
+
+def format_diagnostics_report(checks: list[dict]) -> str:
+    """Formata um relatório técnico anônimo (sem contatos, números ou nomes de celular) para issues."""
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP") or "unknown"
+    session = os.environ.get("XDG_SESSION_TYPE") or "unknown"
+    pw_ver = _cmd_first_line(["pipewire", "--version"])
+    wp_ver = _cmd_first_line(["wireplumber", "--version"])
+    mode = "AppImage" if get_safe_appimage_path() else "Source (python3)"
+
+    lines = [
+        f"BT Phone: v{APP_VERSION} ({mode})",
+        f"OS: {_read_distro_name()}",
+        f"Desktop: {desktop} ({session})",
+        f"PipeWire: {pw_ver}",
+        f"WirePlumber: {wp_ver}",
+        "",
+        "Checks:",
+    ]
+    for idx, c in enumerate(checks, start=1):
+        tag = {"ok": "OK", "warn": "WARN", "error": "ERROR"}.get(c.get("status", ""), "INFO")
+        # Usa apenas id/nome genérico e status (nunca inclui nome do celular ou contatos)
+        lines.append(f"- [{tag}] Check #{idx}: {c.get('name', '')}")
+    return "\n".join(lines)
+
+
+def uninstall_app_files(
+    settings_dir: Path | None = None,
+    legacy_dir: Path | None = None,
+    tmp_dir: Path | None = None,
+    extra_files: list[Path] | None = None,
+    appimage_path: str | None = None,
+) -> list[str]:
+    """Remove temporários, configurações, atalhos do menu/autostart e ícone."""
+    removed: list[str] = []
+    removed.extend(clear_temp_files(tmp_dir=tmp_dir, appimage_path=appimage_path))
+    removed.extend(reset_settings_data(settings_dir=settings_dir, legacy_dir=legacy_dir))
+    files = (
+        extra_files
+        if extra_files is not None
+        else [DESKTOP_MENU_FILE, DESKTOP_AUTOSTART_FILE, INSTALLED_ICON_FILE]
+    )
+    for fpath in files:
+        if fpath.exists() or fpath.is_symlink():
+            try:
+                fpath.unlink(missing_ok=True)
+                removed.append(str(fpath))
+            except Exception:
+                pass
     return removed
 
 
@@ -2710,6 +3142,10 @@ class HelpDiagnosticDialog(QDialog):
         self.btn_retest.clicked.connect(self.refresh_diagnostics)
         btn_row.addWidget(self.btn_retest)
 
+        self.btn_copy_diag = QPushButton(tr("help_btn_copy"))
+        self.btn_copy_diag.clicked.connect(self._on_copy_diagnostics)
+        btn_row.addWidget(self.btn_copy_diag)
+
         btn_row.addStretch()
 
         self.btn_close = QPushButton(tr("help_btn_close"))
@@ -2717,13 +3153,22 @@ class HelpDiagnosticDialog(QDialog):
         btn_row.addWidget(self.btn_close)
         layout.addLayout(btn_row)
 
+        self._last_checks: list[dict] = []
         self.retranslate_ui()
+
+    def _on_copy_diagnostics(self) -> None:
+        report = format_diagnostics_report(self._last_checks)
+        cb = QApplication.clipboard()
+        if cb is not None:
+            cb.setText(report)
+        self.summary_label.setText(tr("help_copied"))
 
     def retranslate_ui(self) -> None:
         self.setWindowTitle(tr("help_window_title", app=APP_NAME))
         self.tabs.setTabText(0, tr("help_tab_diag"))
         self.tabs.setTabText(1, tr("help_tab_guide"))
         self.btn_retest.setText(tr("help_btn_retest"))
+        self.btn_copy_diag.setText(tr("help_btn_copy"))
         self.btn_close.setText(tr("help_btn_close"))
         host = socket.gethostname() or tr("your_pc")
         self.guide_label.setText(tr("guide_html", host=host))
@@ -2737,6 +3182,7 @@ class HelpDiagnosticDialog(QDialog):
                 w.deleteLater()
 
         checks = run_diagnostics(self.backend, bool(self._kdeconnect_getter()))
+        self._last_checks = checks
         err_count = sum(1 for c in checks if c["status"] == "error")
         warn_count = sum(1 for c in checks if c["status"] == "warn")
 
@@ -2794,11 +3240,13 @@ class HelpDiagnosticDialog(QDialog):
 
 
 class SettingsDialog(QDialog):
-    """Janela de Configurações (Toque no PC, KDE Connect e Apagar dados do app)."""
+    """Janela de Configurações (Toque no PC, KDE Connect, Temporários, Reset e Desinstalação)."""
 
     settings_changed = pyqtSignal(dict)
     kdeconnect_toggled = pyqtSignal(bool)
-    wipe_data_requested = pyqtSignal()
+    clear_temp_requested = pyqtSignal()
+    reset_settings_requested = pyqtSignal()
+    uninstall_requested = pyqtSignal()
 
     PRESET_KEYS = ("classic", "gentle", "modern", "digital", "custom")
 
@@ -2816,11 +3264,22 @@ class SettingsDialog(QDialog):
         self._loading = False
 
         self.setWindowIcon(make_phone_icon())
-        self.setMinimumWidth(420)
+        self.setMinimumSize(460, 480)
+        self.resize(470, 560)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 14, 14, 14)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(14, 14, 14, 14)
+        outer.setSpacing(10)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll_content = QWidget()
+        layout = QVBoxLayout(scroll_content)
+        layout.setContentsMargins(0, 0, 6, 0)
         layout.setSpacing(12)
+        scroll.setWidget(scroll_content)
+        outer.addWidget(scroll, 1)
 
         # --- Card 1: Toque no PC ---
         ring_card = QFrame()
@@ -2907,6 +3366,11 @@ class SettingsDialog(QDialog):
         self.chk_kdeconnect.toggled.connect(self._on_kdec_toggled)
         il.addWidget(self.chk_kdeconnect)
 
+        self.chk_autostart = QCheckBox("")
+        self.chk_autostart.setStyleSheet("background: transparent;")
+        self.chk_autostart.toggled.connect(self._on_autostart_toggled)
+        il.addWidget(self.chk_autostart)
+
         layout.addWidget(int_card)
 
         # --- Card 3: Dados do aplicativo ---
@@ -2927,28 +3391,42 @@ class SettingsDialog(QDialog):
         self.lbl_data_desc.setStyleSheet("color: #9ca3af; font-size: 12px; background: transparent;")
         dl.addWidget(self.lbl_data_desc)
 
-        self.btn_wipe_data = QPushButton("")
-        self.btn_wipe_data.setObjectName("hangupBtn")
-        self.btn_wipe_data.setMinimumHeight(38)
-        self.btn_wipe_data.setStyleSheet("font-size: 13px;")
-        self.btn_wipe_data.clicked.connect(self._on_wipe_clicked)
-        dl.addWidget(self.btn_wipe_data)
+        clean_row = QHBoxLayout()
+        clean_row.setSpacing(8)
+        self.btn_clear_tmp = QPushButton("")
+        self.btn_clear_tmp.setMinimumHeight(36)
+        self.btn_clear_tmp.clicked.connect(self._on_clear_tmp_clicked)
+        clean_row.addWidget(self.btn_clear_tmp)
 
-        self.lbl_wipe_feedback = QLabel("")
-        self.lbl_wipe_feedback.setWordWrap(True)
-        self.lbl_wipe_feedback.setStyleSheet("color: #86efac; font-size: 12px; background: transparent;")
-        self.lbl_wipe_feedback.setVisible(False)
-        dl.addWidget(self.lbl_wipe_feedback)
+        self.btn_reset_cfg = QPushButton("")
+        self.btn_reset_cfg.setMinimumHeight(36)
+        self.btn_reset_cfg.clicked.connect(self._on_reset_cfg_clicked)
+        clean_row.addWidget(self.btn_reset_cfg)
+        dl.addLayout(clean_row)
+
+        self.btn_uninstall = QPushButton("")
+        self.btn_uninstall.setObjectName("hangupBtn")
+        self.btn_uninstall.setMinimumHeight(38)
+        self.btn_uninstall.setStyleSheet("font-size: 12.5px;")
+        self.btn_uninstall.clicked.connect(self._on_uninstall_clicked)
+        dl.addWidget(self.btn_uninstall)
+
+        self.lbl_data_feedback = QLabel("")
+        self.lbl_data_feedback.setWordWrap(True)
+        self.lbl_data_feedback.setStyleSheet("color: #86efac; font-size: 12px; background: transparent;")
+        self.lbl_data_feedback.setVisible(False)
+        dl.addWidget(self.lbl_data_feedback)
 
         layout.addWidget(data_card)
+        layout.addStretch()
 
-        # Bottom close button
+        # Bottom close button (fixo fora do scroll)
         btn_row = QHBoxLayout()
         btn_row.addStretch()
         self.btn_close = QPushButton("")
         self.btn_close.clicked.connect(self.accept)
         btn_row.addWidget(self.btn_close)
-        layout.addLayout(btn_row)
+        outer.addLayout(btn_row)
 
         self._player.stopped.connect(self._refresh_test_btn)
         self.retranslate_ui()
@@ -2964,6 +3442,7 @@ class SettingsDialog(QDialog):
         self.combo_preset.setCurrentIndex(idx)
         self.slider_volume.setValue(int(self._settings.get("ringtone_volume", 80)))
         self.chk_kdeconnect.setChecked(self._kdec_enabled)
+        self.chk_autostart.setChecked(is_autostart_enabled())
         self._loading = False
         self._update_ringtone_controls()
 
@@ -2983,9 +3462,15 @@ class SettingsDialog(QDialog):
         self.btn_choose_audio.setText(tr("settings_btn_choose_audio"))
         self.sec_integrations.setText(tr("settings_sec_integrations"))
         self.chk_kdeconnect.setText(tr("settings_kdec_enable"))
+        self.chk_autostart.setText(tr("settings_autostart_enable"))
         self.sec_data.setText(tr("settings_sec_data"))
         self.lbl_data_desc.setText(tr("settings_data_desc"))
-        self.btn_wipe_data.setText(tr("settings_btn_wipe"))
+        self.btn_clear_tmp.setText(tr("settings_btn_clear_tmp"))
+        self.btn_reset_cfg.setText(tr("settings_btn_reset_cfg"))
+        has_appimage = get_safe_appimage_path() is not None
+        self.btn_uninstall.setText(
+            tr("settings_btn_uninstall") if has_appimage else tr("settings_btn_uninstall_src")
+        )
         self.btn_close.setText(tr("help_btn_close"))
         self._loading = False
         self._update_ringtone_controls()
@@ -3052,23 +3537,47 @@ class SettingsDialog(QDialog):
         self._kdec_enabled = bool(checked)
         self.kdeconnect_toggled.emit(self._kdec_enabled)
 
-    def _on_wipe_clicked(self) -> None:
+    def _on_autostart_toggled(self, checked: bool) -> None:
+        if self._loading:
+            return
+        set_autostart_enabled(bool(checked))
+
+    def _on_clear_tmp_clicked(self) -> None:
+        self._player.stop()
+        self.clear_temp_requested.emit()
+
+    def _on_reset_cfg_clicked(self) -> None:
         ans = QMessageBox.question(
             self,
-            tr("settings_wipe_confirm_title"),
-            tr("settings_wipe_confirm_body"),
+            tr("settings_reset_confirm_title"),
+            tr("settings_reset_confirm_body"),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
         if ans == QMessageBox.StandardButton.Yes:
             self._player.stop()
-            self.wipe_data_requested.emit()
+            self.reset_settings_requested.emit()
 
-    def show_wipe_feedback(self, had_files: bool) -> None:
-        self.lbl_wipe_feedback.setText(
-            tr("settings_wipe_done") if had_files else tr("settings_wipe_nothing")
+    def _on_uninstall_clicked(self) -> None:
+        safe_ai = get_safe_appimage_path()
+        if safe_ai is not None:
+            body = tr("settings_uninstall_confirm_body", appimage=str(safe_ai))
+        else:
+            body = tr("settings_uninstall_confirm_body_src")
+        ans = QMessageBox.warning(
+            self,
+            tr("settings_uninstall_confirm_title"),
+            body,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
         )
-        self.lbl_wipe_feedback.setVisible(True)
+        if ans == QMessageBox.StandardButton.Yes:
+            self._player.stop()
+            self.uninstall_requested.emit()
+
+    def show_data_feedback(self, msg: str) -> None:
+        self.lbl_data_feedback.setText(msg)
+        self.lbl_data_feedback.setVisible(True)
 
     def closeEvent(self, event) -> None:
         self._player.stop()
@@ -3096,7 +3605,7 @@ class DialerWindow(QMainWindow):
 
         self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}")
         self.setWindowIcon(make_phone_icon())
-        self.setFixedWidth(390)
+        self.setFixedWidth(415)
         self.setMinimumHeight(575)
 
         central = QWidget()
@@ -3767,6 +4276,12 @@ class BTPhoneApp:
         self.ipc_server.listen(SERVER_NAME)
         self.ipc_server.newConnection.connect(self._on_ipc_message)
 
+        self.settings: dict = load_settings()
+        if self.settings.get("language") and not any(
+            a.startswith("--lang") for a in sys.argv[1:]
+        ):
+            set_language(self.settings["language"])
+
         self.backend = TelephonyBackend()
         self.dialer = DialerWindow(self.backend)
         self.popup = CallPopupWindow(self.backend)
@@ -3780,14 +4295,6 @@ class BTPhoneApp:
         self.backend.history_changed.connect(self.dialer.update_history)
         self.backend.transport_state_changed.connect(self.popup.update_audio_route_ui)
         self.backend.error_occurred.connect(self.dialer.show_error)
-
-        self.settings: dict = load_settings()
-        if self.settings.get("language") and not any(
-            a.startswith("--lang") for a in sys.argv[1:]
-        ):
-            set_language(self.settings["language"])
-            self.dialer.retranslate_ui()
-            self.popup.retranslate_ui()
 
         self.ringtone_player = RingtonePlayer(self.app)
 
@@ -3814,6 +4321,8 @@ class BTPhoneApp:
         self._notified_tag: str = ""
         self._update_checker: UpdateCheckerThread | None = None
         self._update_downloader: UpdateDownloaderThread | None = None
+        self._tracked_incoming: dict[str, dict] = {}
+        self._ever_active_calls: set[str] = set()
 
         self._on_gateways_changed(self.backend.gateways)
         self._on_calls_changed(self.backend.calls)
@@ -3877,6 +4386,12 @@ class BTPhoneApp:
         self.act_lang_pt.setChecked(CURRENT_LANG == "pt")
         self.act_lang_pt.triggered.connect(lambda: self.switch_language("pt"))
         self.lang_menu.addAction(self.act_lang_pt)
+
+        self.act_lang_es = QAction("Español", self.lang_menu)
+        self.act_lang_es.setCheckable(True)
+        self.act_lang_es.setChecked(CURRENT_LANG == "es")
+        self.act_lang_es.triggered.connect(lambda: self.switch_language("es"))
+        self.lang_menu.addAction(self.act_lang_es)
         menu.addMenu(self.lang_menu)
 
         menu.addSeparator()
@@ -3888,12 +4403,10 @@ class BTPhoneApp:
         self.tray.setContextMenu(menu)
         self.tray.show()
 
-    def switch_language(self, lang: str) -> None:
-        set_language(lang)
-        self.settings["language"] = CURRENT_LANG
-        save_settings(self.settings)
+    def _apply_language_ui(self) -> None:
         self.act_lang_en.setChecked(CURRENT_LANG == "en")
         self.act_lang_pt.setChecked(CURRENT_LANG == "pt")
+        self.act_lang_es.setChecked(CURRENT_LANG == "es")
         self.act_open.setText(tr("tray_open"))
         self.act_bt.setText(tr("tray_bt_settings"))
         self.act_refresh.setText(tr("tray_refresh_conn"))
@@ -3911,22 +4424,62 @@ class BTPhoneApp:
             self._settings_dialog.retranslate_ui()
         self._on_gateways_changed(self.backend.gateways)
 
+    def switch_language(self, lang: str) -> None:
+        set_language(lang)
+        self.settings["language"] = CURRENT_LANG
+        save_settings(self.settings)
+        self._apply_language_ui()
+
     def _on_settings_changed(self, new_settings: dict) -> None:
         self.settings.update(new_settings)
         save_settings(self.settings)
 
-    def _on_wipe_data(self) -> None:
+    def _on_clear_temp_files(self) -> None:
         self.ringtone_player.stop()
-        removed = wipe_app_data()
+        removed = clear_temp_files()
+        if self._settings_dialog is not None:
+            msg = (
+                tr("settings_tmp_done", count=len(removed))
+                if removed
+                else tr("settings_tmp_nothing")
+            )
+            self._settings_dialog.show_data_feedback(msg)
+
+    def _on_reset_settings(self) -> None:
+        self.ringtone_player.stop()
+        removed = reset_settings_data()
         self.settings = dict(DEFAULT_SETTINGS)
+        set_language(detect_language(sys.argv[1:]))
         self._kdeconnect_enabled = KDEConnectClient(self.backend.bus).is_running()
         self.act_kdec_toggle.setChecked(self._kdeconnect_enabled)
         self.dialer.set_kdeconnect_enabled(self._kdeconnect_enabled)
+        self._apply_language_ui()
         if self._settings_dialog is not None:
             self._settings_dialog.sync_state(self.settings, self._kdeconnect_enabled)
-            self._settings_dialog.show_wipe_feedback(bool(removed))
+            msg = tr("settings_reset_done") if removed else tr("settings_reset_nothing")
+            self._settings_dialog.show_data_feedback(msg)
         if self._help_dialog is not None and self._help_dialog.isVisible():
             self._help_dialog.refresh_diagnostics()
+
+    def _on_uninstall_everything(self) -> None:
+        self.ringtone_player.stop()
+        uninstall_app_files()
+        self.ipc_server.close()
+        QLocalServer.removeServer(SERVER_NAME)
+
+        # Remove o próprio arquivo .AppImage com segurança 1s após encerrar (quando o FUSE desmontar)
+        safe_ai = get_safe_appimage_path()
+        if safe_ai is not None:
+            try:
+                subprocess.Popen(
+                    ["/bin/sh", "-c", 'sleep 1; rm -f -- "$1"', "_", str(safe_ai)],
+                    start_new_session=True,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+            except Exception:
+                pass
+        self.quit_app()
 
     def set_kdeconnect_enabled(self, enabled: bool) -> None:
         self._kdeconnect_enabled = bool(enabled)
@@ -3949,7 +4502,9 @@ class BTPhoneApp:
             )
             self._settings_dialog.settings_changed.connect(self._on_settings_changed)
             self._settings_dialog.kdeconnect_toggled.connect(self.set_kdeconnect_enabled)
-            self._settings_dialog.wipe_data_requested.connect(self._on_wipe_data)
+            self._settings_dialog.clear_temp_requested.connect(self._on_clear_temp_files)
+            self._settings_dialog.reset_settings_requested.connect(self._on_reset_settings)
+            self._settings_dialog.uninstall_requested.connect(self._on_uninstall_everything)
         else:
             self._settings_dialog.retranslate_ui()
             self._settings_dialog.sync_state(self.settings, self._kdeconnect_enabled)
@@ -4080,6 +4635,37 @@ class BTPhoneApp:
     def _on_calls_changed(self, calls: dict) -> None:
         self.dialer.update_calls(calls)
         self.popup.update_call(calls)
+
+        # Rastreia chamadas recebidas e ativas em memória para detectar chamadas perdidas
+        for path, info in calls.items():
+            st = info.get("state")
+            if st in ("incoming", "waiting"):
+                self._tracked_incoming[path] = dict(info)
+            elif st == "active":
+                self._ever_active_calls.add(path)
+
+        for path in list(self._tracked_incoming.keys()):
+            if path not in calls:
+                info = self._tracked_incoming.pop(path)
+                was_active = path in self._ever_active_calls
+                self._ever_active_calls.discard(path)
+                if not was_active:
+                    num = info.get("number") or ""
+                    caller = (
+                        info.get("name")
+                        or self.backend.lookup_contact_name(num)
+                        or num
+                        or tr("unknown_number")
+                    )
+                    send_desktop_notification(
+                        tr("notif_missed_title"),
+                        tr("notif_missed_body", caller=caller),
+                        urgency=1,
+                    )
+        for path in list(self._ever_active_calls):
+            if path not in calls:
+                self._ever_active_calls.discard(path)
+
         has_incoming = any(
             c.get("state") in ("incoming", "waiting") for c in calls.values()
         )
