@@ -186,19 +186,27 @@ class TestParseCallHistoryVcards(unittest.TestCase):
 
 
 class TestI18n(unittest.TestCase):
-    def test_pt_and_en_have_identical_keys(self):
+    def test_pt_en_es_have_identical_keys(self):
         pt_keys = set(bt_phone.TRANSLATIONS["pt"].keys())
         en_keys = set(bt_phone.TRANSLATIONS["en"].keys())
+        es_keys = set(bt_phone.TRANSLATIONS["es"].keys())
         self.assertEqual(pt_keys, en_keys)
-        for key in pt_keys:
-            self.assertTrue(bt_phone.TRANSLATIONS["pt"][key].strip(), f"Empty pt key: {key}")
-            self.assertTrue(bt_phone.TRANSLATIONS["en"][key].strip(), f"Empty en key: {key}")
+        self.assertEqual(pt_keys, es_keys)
+        for lang in ("pt", "en", "es"):
+            for key in pt_keys:
+                self.assertTrue(
+                    bt_phone.TRANSLATIONS[lang][key].strip(),
+                    f"Empty {lang} key: {key}",
+                )
 
     def test_detect_language(self):
         self.assertEqual(bt_phone.detect_language([], {"LANG": "pt_BR.UTF-8"}), "pt")
         self.assertEqual(bt_phone.detect_language([], {"LANG": "en_US.UTF-8"}), "en")
+        self.assertEqual(bt_phone.detect_language([], {"LANG": "es_ES.UTF-8"}), "es")
+        self.assertEqual(bt_phone.detect_language([], {"LANG": "es_MX.UTF-8"}), "es")
         self.assertEqual(bt_phone.detect_language([], {"LANG": "de_DE.UTF-8"}), "en")
         self.assertEqual(bt_phone.detect_language(["--lang=en"], {"LANG": "pt_BR.UTF-8"}), "en")
+        self.assertEqual(bt_phone.detect_language(["--lang=es"], {"LANG": "pt_BR.UTF-8"}), "es")
         self.assertEqual(bt_phone.detect_language(["--lang", "pt"], {"LANG": "en_US.UTF-8"}), "pt")
 
 
@@ -216,28 +224,119 @@ class TestRingtoneAndSettings(unittest.TestCase):
                     self.assertEqual(wf.getnchannels(), 1)
                     self.assertGreater(wf.getnframes(), 1000)
 
-    def test_settings_save_load_and_wipe(self):
+    def test_clear_temp_reset_and_uninstall(self):
         import tempfile
 
         with tempfile.TemporaryDirectory() as td:
             cfg_dir = Path(td) / "cfg"
             legacy_dir = Path(td) / "legacy"
             tmp_dir = Path(td) / "tmp"
+            menu_file = Path(td) / "bt-phone.desktop"
+            autostart_file = Path(td) / "autostart.desktop"
+            icon_file = Path(td) / "bt-phone.svg"
             cfg_file = cfg_dir / "settings.json"
+
             legacy_dir.mkdir()
             tmp_dir.mkdir()
-            (tmp_dir / "bt-phone-ringtone-classic.wav").write_bytes(b"RIFF")
+            wav_tmp = tmp_dir / "bt-phone-ringtone-classic.wav"
+            pbap_tmp = tmp_dir / "bt-phone-pbap-123"
+            pbap_tmp.mkdir()
+            wav_tmp.write_bytes(b"RIFF")
+            menu_file.write_text("[Desktop Entry]\n", encoding="utf-8")
+            autostart_file.write_text("[Desktop Entry]\n", encoding="utf-8")
+            icon_file.write_text("<svg/>", encoding="utf-8")
 
             bt_phone.save_settings({"ringtone_enabled": False, "ringtone_volume": 55}, cfg_file)
             loaded = bt_phone.load_settings(cfg_file)
             self.assertFalse(loaded["ringtone_enabled"])
             self.assertEqual(loaded["ringtone_volume"], 55)
 
-            removed = bt_phone.wipe_app_data(cfg_dir, legacy_dir, tmp_dir)
-            self.assertGreaterEqual(len(removed), 3)
+            # 1) Limpar apenas temporários deve preservar configurações
+            tmp_removed = bt_phone.clear_temp_files(tmp_dir=tmp_dir, appimage_path="")
+            self.assertEqual(len(tmp_removed), 2)
+            self.assertFalse(wav_tmp.exists())
+            self.assertFalse(pbap_tmp.exists())
+            self.assertTrue(cfg_file.exists())
+
+            # 2) Reset de configurações apaga cfg/legacy mas preserva atalhos
+            cfg_removed = bt_phone.reset_settings_data(cfg_dir, legacy_dir)
+            self.assertEqual(len(cfg_removed), 2)
             self.assertFalse(cfg_dir.exists())
             self.assertFalse(legacy_dir.exists())
-            self.assertFalse((tmp_dir / "bt-phone-ringtone-classic.wav").exists())
+            self.assertTrue(menu_file.exists())
+
+            # 3) Desinstalação completa apaga tudo (temporários, cfg, atalhos e ícone)
+            bt_phone.save_settings({"ringtone_volume": 70}, cfg_file)
+            wav_tmp.write_bytes(b"RIFF")
+            uninst_removed = bt_phone.uninstall_app_files(
+                settings_dir=cfg_dir,
+                legacy_dir=legacy_dir,
+                tmp_dir=tmp_dir,
+                extra_files=[menu_file, autostart_file, icon_file],
+                appimage_path="",
+            )
+            self.assertGreaterEqual(len(uninst_removed), 5)
+            self.assertFalse(cfg_dir.exists())
+            self.assertFalse(wav_tmp.exists())
+            self.assertFalse(menu_file.exists())
+            self.assertFalse(autostart_file.exists())
+            self.assertFalse(icon_file.exists())
+
+    def test_clear_temp_skips_symlinks_and_safe_appimage_check(self):
+        import os
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            victim = td_path / "important.txt"
+            victim.write_text("keep me", encoding="utf-8")
+            symlink_wav = td_path / "bt-phone-ringtone-evil.wav"
+            os.symlink(victim, symlink_wav)
+
+            removed = bt_phone.clear_temp_files(tmp_dir=td_path, appimage_path="")
+            self.assertEqual(removed, [])
+            self.assertTrue(victim.exists())
+            self.assertTrue(symlink_wav.is_symlink())
+
+            # get_safe_appimage_path checks
+            fake_txt = td_path / "BT-Phone.AppImage"
+            fake_txt.write_text("not elf", encoding="utf-8")
+            self.assertIsNone(bt_phone.get_safe_appimage_path(str(fake_txt)))
+
+            real_elf = td_path / "BT-Phone-x86_64.AppImage"
+            real_elf.write_bytes(b"\x7fELF" + b"\x00" * 32)
+            self.assertEqual(
+                bt_phone.get_safe_appimage_path(str(real_elf)),
+                real_elf.resolve(),
+            )
+
+            symlink_ai = td_path / "link.AppImage"
+            os.symlink(real_elf, symlink_ai)
+            self.assertIsNone(bt_phone.get_safe_appimage_path(str(symlink_ai)))
+            self.assertIsNone(bt_phone.get_safe_appimage_path(""))
+
+    def test_autostart_and_diagnostics_report(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            desktop = Path(td) / "bt-phone.desktop"
+            self.assertFalse(bt_phone.is_autostart_enabled(desktop))
+            bt_phone.set_autostart_enabled(True, desktop, exec_cmd="/usr/bin/bt-phone --minimized")
+            self.assertTrue(bt_phone.is_autostart_enabled(desktop))
+            content = desktop.read_text(encoding="utf-8")
+            self.assertIn("--minimized", content)
+            bt_phone.set_autostart_enabled(False, desktop)
+            self.assertFalse(bt_phone.is_autostart_enabled(desktop))
+
+        report = bt_phone.format_diagnostics_report([
+            {"name": "PipeWire Telephony", "status": "ok", "detail": "PrivatePhoneName", "fix": ""},
+            {"name": "BlueZ OBEX", "status": "warn", "detail": "+5511999990000", "fix": ""},
+        ])
+        self.assertIn(f"BT Phone: v{bt_phone.APP_VERSION}", report)
+        self.assertIn("[OK] Check #1: PipeWire Telephony", report)
+        self.assertIn("[WARN] Check #2: BlueZ OBEX", report)
+        self.assertNotIn("PrivatePhoneName", report)
+        self.assertNotIn("+5511999990000", report)
 
 
 if __name__ == "__main__":
