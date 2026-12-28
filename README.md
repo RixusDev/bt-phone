@@ -31,22 +31,21 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
 
 ## Features
 
-- **System tray daemon:** Stays running quietly in the system tray (supports `--minimized` and one-click autostart toggle in **Settings `⚙`**).
-- **Incoming call popup & persistent missed call alerts:** Always-on-top window with caller name/number, **Answer / Reject**, call timer, **Mute**, **DTMF keypad**, persistent desktop notifications for missed calls, and an in-RAM unread counter on the **Recents** tab.
+- **System tray daemon & Do Not Disturb:** Stays running quietly in the system tray (supports `--minimized`, one-click autostart in **Settings `⚙`**, and a quick **Do Not Disturb** toggle in the tray menu to pause call popups and PC ringtones during meetings or games).
+- **Incoming call popup & interactive desktop notifications:** Always-on-top window with caller name/number, **Answer / Reject**, call timer, **Mute**, **DTMF keypad**, clickable **Answer / Reject** buttons directly on native KDE/desktop notifications, persistent missed call alerts with a **Call back** action, and an in-RAM unread counter on the **Recents** tab.
 - **Phone battery, multi-phone selector & auto-reconnect:** Shows Bluetooth phone battery (`org.bluez.Battery1`) in the top bar when exposed, switches cleanly between multiple connected phones, and automatically recovers after Bluetooth drops or system suspend (with a one-click **Reconnect** action).
 - **Smart audio routing (`RejectSCO`):**
   - Answer on your **phone** → call audio stays on the phone.
   - Answer or dial from your **PC** → call audio routes automatically to the PC.
   - Live toggle button during calls to switch audio **PC ↔ Phone** anytime.
 - **Simple dialer:** Numeric keypad with physical keyboard support, automatic cleanup when pasting formatted numbers (e.g. `+55 (11) 99999-1234`), and **Enter** to dial.
-- **Optional KDE Connect tab:** Send SMS, ring phone, ping, send multiple files at once, or send clipboard text/links directly from BT Phone.
+- **Optional KDE Connect integration:** Automatically enabled if KDE Connect is running (and toggleable anytime from **Settings (`⚙`)** or the tray menu). Displays phone battery status and quick actions for **SMS** (`kdeconnect-sms`), **Ring phone**, **Ping**, **Send multiple files**, and **Send clipboard text/links**.
 - **Optional Wayland global shortcuts:** Opt-in (disabled by default) `Ctrl+Alt+A` / `Ctrl+Alt+R` via the XDG `GlobalShortcuts` portal when supported by your compositor.
 - **In-memory Contacts & Recents:** Loads contacts and the last 50 calls via Bluetooth PBAP; cleared immediately on disconnect.
-- **Built-in GitHub updater:** Automatically checks GitHub Releases for new versions, verifies the **SHA-256 checksum**, and updates the AppImage in one click with a restart prompt.
+- **Built-in GitHub updater:** Automatically checks GitHub Releases using `ETag` caching (can be disabled in **Settings `⚙`** for 100% offline use), filters AppImages by CPU architecture, shows a **What's new** changelog dialog, checks write permissions before downloading, verifies the **SHA-256 checksum** (or Python syntax in source mode), and confirms before restarting during an active call.
 - **Multilingual UI (English, Portuguese & Spanish):** Automatically follows your system locale (`pt_*` → Portuguese, `es_*` → Spanish, all other locales → English), with a live language switcher in the system tray menu (or `--lang=en`, `--lang=pt`, `--lang=es`).
-- **Built-in Help & Diagnostics (`?` button):** Tests PipeWire Telephony, Bluetooth adapter/HFP, connected phone, BlueZ OBEX, Contacts access (PBAP), audio tools (`wpctl`/`pactl`), and optional KDE Connect, showing clear fix instructions plus a **Copy diagnostics** button (anonymized, no personal data) for bug reports.
-- **Settings (`⚙` button) & Optional PC Ringtone:** Toggle incoming call ringtone on the PC (4 built-in tones + custom `.wav`/`.ogg`/`.mp3`/`.flac` file picker, volume slider, test button), toggle the optional KDE Connect tab, and manage data with separate buttons to **Clear temp files**, **Reset settings**, or **Uninstall & delete everything (includes AppImage)**.
-- **Optional KDE Connect integration:** Automatically enabled if KDE Connect is running (and toggleable anytime from **Settings (`⚙`)** or the tray menu). Displays phone battery status and quick actions for **SMS** (`kdeconnect-sms`), **Ring phone**, **Send file**, and **Ping**.
+- **Built-in Help, Shortcuts & Diagnostics (`?` button):** Includes a dedicated **Shortcuts** tab plus live system checks for PipeWire Telephony, Bluetooth adapter/HFP, connected phone, BlueZ OBEX, Contacts access (PBAP), audio tools (`wpctl`/`pactl`), optional KDE Connect, and the Wayland `GlobalShortcuts` portal — with a **Copy diagnostics** button (anonymized, no personal data) for bug reports.
+- **Settings (`⚙` button) & Optional PC Ringtone:** Toggle incoming call ringtone on the PC (4 built-in tones + custom `.wav`/`.ogg`/`.mp3`/`.flac` file picker, volume slider, test button), toggle KDE Connect, autostart, auto-updates, and Wayland shortcuts, and manage data with separate buttons to **Clear temp files**, **Reset settings**, or **Uninstall & delete everything (includes AppImage)**.
 - **Lightweight:** ~40 MB RAM and ~0 MB VRAM (pure PyQt6 `QWidget`, no Electron/WebEngine).
 
 ## Requirements
@@ -92,9 +91,9 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
      - **Sync Contacts:** **ON** *(enable Recents and All Contacts; calls work automatically via standard HFP — community testing on iOS is welcome)*
 5. Click the **`?`** button in the top bar (or **Help & Diagnostics** in the tray menu) anytime to run a live system check and see step-by-step fixes if anything is misconfigured.
 
-### Autostart on login (KDE Plasma)
+### Autostart on login
 
-Go to **System Settings → Autostart**, add `BT-Phone-x86_64.AppImage`, and pass `--minimized` as an argument to start directly in the system tray.
+Open **Settings (`⚙`)** and enable **Start minimized in system tray on login** (creates `~/.config/autostart/bt-phone.desktop` with `--minimized` automatically). You can also add `BT-Phone-x86_64.AppImage --minimized` manually in **System Settings → Autostart**.
 
 ## Troubleshooting
 
@@ -107,7 +106,7 @@ Go to **System Settings → Autostart**, add `BT-Phone-x86_64.AppImage`, and pas
     ```
   - If `org.pipewire.Telephony` is missing, your PipeWire version is likely older than 1.4 or `hfp_hf` is not enabled in WirePlumber.
 - **Contacts or Recents are empty / timed out:**
-  - Enable **Contact sharing / access** in your phone's Bluetooth settings for your PC, then click **Atualizar** (Refresh).
+  - Enable **Contact sharing / access** in your phone's Bluetooth settings for your PC, then click **Refresh**.
   - Verify BlueZ OBEX is running: `busctl --user list | grep -i obex`.
 - **Call audio goes to the wrong device:**
   - Use the **PC ↔ Phone** audio toggle button directly on the call popup.
