@@ -52,7 +52,7 @@ def _install_stubs_if_missing() -> None:
             for name in (
                 "QApplication", "QCheckBox", "QComboBox", "QDialog", "QFileDialog", "QFrame",
                 "QGridLayout", "QHBoxLayout", "QInputDialog", "QLabel", "QLineEdit", "QListWidget",
-                "QListWidgetItem", "QMainWindow", "QMenu", "QMessageBox", "QPushButton",
+                "QListWidgetItem", "QMainWindow", "QMenu", "QMessageBox", "QPlainTextEdit", "QPushButton",
                 "QScrollArea", "QSizePolicy", "QSlider", "QSystemTrayIcon",
                 "QTabWidget", "QVBoxLayout", "QWidget",
             ):
@@ -350,7 +350,7 @@ class TestV170FeaturesAndRegressions(unittest.TestCase):
         bt_phone.set_language("pt")
         self.assertEqual(
             bt_phone.format_status_connected("Galaxy S23 FE", 82),
-            "Conectado: Galaxy S23 FE • 🔋 82%",
+            "Galaxy S23 FE • 🔋 82%",
         )
         self.assertEqual(
             bt_phone.format_status_connected("Galaxy S23 FE", None),
@@ -419,6 +419,73 @@ class TestV170FeaturesAndRegressions(unittest.TestCase):
 
     def test_global_shortcuts_default_disabled(self):
         self.assertFalse(bt_phone.DEFAULT_SETTINGS["global_shortcuts_enabled"])
+
+    def test_auto_check_updates_default_enabled(self):
+        self.assertTrue(bt_phone.DEFAULT_SETTINGS["auto_check_updates"])
+
+    def test_select_release_assets_by_architecture(self):
+        assets = [
+            {
+                "name": "BT-Phone-aarch64.AppImage",
+                "browser_download_url": "https://example.com/BT-Phone-aarch64.AppImage",
+            },
+            {
+                "name": "BT-Phone-aarch64.AppImage.sha256",
+                "browser_download_url": "https://example.com/BT-Phone-aarch64.AppImage.sha256",
+            },
+            {
+                "name": "BT-Phone-x86_64.AppImage",
+                "browser_download_url": "https://example.com/BT-Phone-x86_64.AppImage",
+            },
+            {
+                "name": "BT-Phone-x86_64.AppImage.sha256",
+                "browser_download_url": "https://example.com/BT-Phone-x86_64.AppImage.sha256",
+            },
+        ]
+        url_x64, sha_x64 = bt_phone.select_release_assets(assets, arch="x86_64")
+        self.assertTrue(url_x64.endswith("BT-Phone-x86_64.AppImage"))
+        self.assertTrue(sha_x64.endswith("BT-Phone-x86_64.AppImage.sha256"))
+
+        url_arm, sha_arm = bt_phone.select_release_assets(assets, arch="arm64")
+        self.assertTrue(url_arm.endswith("BT-Phone-aarch64.AppImage"))
+        self.assertTrue(sha_arm.endswith("BT-Phone-aarch64.AppImage.sha256"))
+
+        # Não deve escolher binário x86_64 num sistema aarch64 se só houver x86_64
+        only_x64 = assets[2:]
+        url_mismatch, _ = bt_phone.select_release_assets(only_x64, arch="aarch64")
+        self.assertEqual(url_mismatch, "")
+
+    def test_notification_actions_dispatch(self):
+        actions_called = []
+
+        class FakeBackend:
+            def answer(self, path):
+                actions_called.append(("answer", path))
+
+            def hangup(self, path):
+                actions_called.append(("hangup", path))
+
+            def dial(self, number):
+                actions_called.append(("dial", number))
+
+        app = bt_phone.BTPhoneApp.__new__(bt_phone.BTPhoneApp)
+        app.backend = FakeBackend()
+        app._notif_actions = {}
+        app._incoming_notif_ids = {}
+
+        app._remember_notif_action(10, "incoming", "/call/1")
+        app._incoming_notif_ids["/call/1"] = 10
+        app._on_notification_action(10, "answer")
+        self.assertEqual(actions_called[-1], ("answer", "/call/1"))
+        self.assertNotIn("/call/1", app._incoming_notif_ids)
+
+        app._remember_notif_action(11, "incoming", "/call/2")
+        app._on_notification_action(11, "reject")
+        self.assertEqual(actions_called[-1], ("hangup", "/call/2"))
+
+        app._remember_notif_action(12, "missed", "+5511999990101")
+        app._on_notification_action(12, "callback")
+        self.assertEqual(actions_called[-1], ("dial", "+5511999990101"))
 
 
 if __name__ == "__main__":
