@@ -58,7 +58,7 @@ from PyQt6.QtWidgets import (
 )
 
 APP_NAME = "BT Phone"
-APP_VERSION = "1.7.0"
+APP_VERSION = "1.7.1"
 SETTINGS_DIR = Path.home() / ".config" / "bt-phone"
 SETTINGS_FILE = SETTINGS_DIR / "settings.json"
 LEGACY_DATA_DIR = Path.home() / ".local" / "share" / "bt-phone"
@@ -261,6 +261,31 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "settings_shortcuts_enable": "Atalhos globais Wayland (Ctrl+Alt+A / Ctrl+Alt+R)",
         "settings_shortcuts_tooltip": "Ctrl+Alt+A: Atender ligação recebida • Ctrl+Alt+R: Recusar ou desligar",
         "settings_shortcuts_unavail": "Portal XDG GlobalShortcuts indisponível neste compositor/desktop.",
+        "help_tab_shortcuts": "Atalhos",
+        "shortcuts_status_on": "<span style='color:#4ade80; font-weight:700;'>Ativado</span> (gerencie em Configurações ⚙)",
+        "shortcuts_status_off": "<span style='color:#fbbf24; font-weight:700;'>Desativado</span> (ative em Configurações ⚙)",
+        "shortcuts_html": (
+            "<h3 style='color:#93c5fd; margin-top:0;'>Atalhos globais (Wayland)</h3>"
+            "<p>Status atual: {status}</p>"
+            "<ul>"
+            "<li><b>Ctrl + Alt + A</b> — Atender ligação recebida</li>"
+            "<li><b>Ctrl + Alt + R</b> — Recusar ou desligar ligação</li>"
+            "</ul>"
+            "<p style='color:#9ca3af;'>No KDE Plasma, você também pode personalizar essas teclas em "
+            "<b>Configurações do Sistema → Atalhos</b>.</p>"
+            "<h3 style='color:#93c5fd;'>Atalhos no Discador</h3>"
+            "<ul>"
+            "<li><b>Enter</b> — Ligar para o número digitado</li>"
+            "<li><b>Ctrl + V</b> — Colar número formatado (remove espaços, parênteses e traços automaticamente)</li>"
+            "<li><b>0–9, *, #, +</b> — Digitar número ou enviar tons DTMF durante a chamada</li>"
+            "<li><b>Backspace</b> — Apagar último dígito</li>"
+            "</ul>"
+        ),
+        "diag_shortcuts_name": "Atalhos globais Wayland (opcional)",
+        "diag_shortcuts_disabled": "Desativado (ative em Configurações ⚙ se desejar).",
+        "diag_shortcuts_ok": "Portal XDG GlobalShortcuts disponível (Ctrl+Alt+A / Ctrl+Alt+R).",
+        "diag_shortcuts_unavail": "Portal org.freedesktop.portal.GlobalShortcuts indisponível neste compositor.",
+        "diag_shortcuts_fix": "No KDE Plasma Wayland, verifique se xdg-desktop-portal-kde está instalado.",
         "shortcut_answer_desc": "Atender ligação recebida no BT Phone",
         "shortcut_reject_desc": "Recusar ou desligar ligação no BT Phone",
         "status_connected_bat": "Conectado: {name} • 🔋 {pct}%",
@@ -500,6 +525,31 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "settings_shortcuts_enable": "Global Wayland shortcuts (Ctrl+Alt+A / Ctrl+Alt+R)",
         "settings_shortcuts_tooltip": "Ctrl+Alt+A: Answer incoming call • Ctrl+Alt+R: Reject or hang up",
         "settings_shortcuts_unavail": "XDG GlobalShortcuts portal is unavailable on this compositor/desktop.",
+        "help_tab_shortcuts": "Shortcuts",
+        "shortcuts_status_on": "<span style='color:#4ade80; font-weight:700;'>Enabled</span> (manage in Settings ⚙)",
+        "shortcuts_status_off": "<span style='color:#fbbf24; font-weight:700;'>Disabled</span> (enable in Settings ⚙)",
+        "shortcuts_html": (
+            "<h3 style='color:#93c5fd; margin-top:0;'>Global Shortcuts (Wayland)</h3>"
+            "<p>Current status: {status}</p>"
+            "<ul>"
+            "<li><b>Ctrl + Alt + A</b> — Answer incoming call</li>"
+            "<li><b>Ctrl + Alt + R</b> — Reject or hang up call</li>"
+            "</ul>"
+            "<p style='color:#9ca3af;'>On KDE Plasma, you can also customize these keys in "
+            "<b>System Settings → Shortcuts</b>.</p>"
+            "<h3 style='color:#93c5fd;'>Dialer Shortcuts</h3>"
+            "<ul>"
+            "<li><b>Enter</b> — Dial the entered number</li>"
+            "<li><b>Ctrl + V</b> — Paste a formatted number (automatically strips spaces, dashes, and parentheses)</li>"
+            "<li><b>0–9, *, #, +</b> — Type digits or send DTMF tones during an active call</li>"
+            "<li><b>Backspace</b> — Delete last digit</li>"
+            "</ul>"
+        ),
+        "diag_shortcuts_name": "Global Wayland shortcuts (optional)",
+        "diag_shortcuts_disabled": "Disabled (enable in Settings ⚙ if desired).",
+        "diag_shortcuts_ok": "XDG GlobalShortcuts portal available (Ctrl+Alt+A / Ctrl+Alt+R).",
+        "diag_shortcuts_unavail": "org.freedesktop.portal.GlobalShortcuts portal unavailable on this compositor.",
+        "diag_shortcuts_fix": "On KDE Plasma Wayland, make sure xdg-desktop-portal-kde is installed.",
         "shortcut_answer_desc": "Answer incoming call in BT Phone",
         "shortcut_reject_desc": "Reject or hang up call in BT Phone",
         "status_connected_bat": "Connected: {name} • 🔋 {pct}%",
@@ -738,6 +788,31 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "settings_shortcuts_enable": "Atajos globales Wayland (Ctrl+Alt+A / Ctrl+Alt+R)",
         "settings_shortcuts_tooltip": "Ctrl+Alt+A: Contestar llamada entrante • Ctrl+Alt+R: Rechazar o colgar",
         "settings_shortcuts_unavail": "El portal XDG GlobalShortcuts no está disponible en este compositor/escritorio.",
+        "help_tab_shortcuts": "Atajos",
+        "shortcuts_status_on": "<span style='color:#4ade80; font-weight:700;'>Activado</span> (gestiona en Configuración ⚙)",
+        "shortcuts_status_off": "<span style='color:#fbbf24; font-weight:700;'>Desactivado</span> (actívalo en Configuración ⚙)",
+        "shortcuts_html": (
+            "<h3 style='color:#93c5fd; margin-top:0;'>Atajos globales (Wayland)</h3>"
+            "<p>Estado actual: {status}</p>"
+            "<ul>"
+            "<li><b>Ctrl + Alt + A</b> — Contestar llamada entrante</li>"
+            "<li><b>Ctrl + Alt + R</b> — Rechazar o colgar llamada</li>"
+            "</ul>"
+            "<p style='color:#9ca3af;'>En KDE Plasma también puedes personalizar estas teclas en "
+            "<b>Preferencias del sistema → Accesos rápidos</b>.</p>"
+            "<h3 style='color:#93c5fd;'>Atajos en el Marcador</h3>"
+            "<ul>"
+            "<li><b>Enter</b> — Llamar al número escrito</li>"
+            "<li><b>Ctrl + V</b> — Pegar número con formato (limpia espacios, paréntesis y guiones automáticamente)</li>"
+            "<li><b>0–9, *, #, +</b> — Escribir dígitos o enviar tonos DTMF durante una llamada</li>"
+            "<li><b>Retroceso (Backspace)</b> — Borrar el último dígito</li>"
+            "</ul>"
+        ),
+        "diag_shortcuts_name": "Atajos globales Wayland (opcional)",
+        "diag_shortcuts_disabled": "Desactivado (actívalo en Configuración ⚙ si lo deseas).",
+        "diag_shortcuts_ok": "Portal XDG GlobalShortcuts disponible (Ctrl+Alt+A / Ctrl+Alt+R).",
+        "diag_shortcuts_unavail": "Portal org.freedesktop.portal.GlobalShortcuts no disponible en este compositor.",
+        "diag_shortcuts_fix": "En KDE Plasma Wayland, verifica que xdg-desktop-portal-kde esté instalado.",
         "shortcut_answer_desc": "Contestar llamada entrante en BT Phone",
         "shortcut_reject_desc": "Rechazar o colgar llamada en BT Phone",
         "status_connected_bat": "Conectado: {name} • 🔋 {pct}%",
@@ -3276,7 +3351,11 @@ class CallPopupWindow(QWidget):
             self.backend.hangup_all()
 
 
-def run_diagnostics(backend: TelephonyBackend, kdeconnect_enabled: bool = False) -> list[dict]:
+def run_diagnostics(
+    backend: TelephonyBackend,
+    kdeconnect_enabled: bool = False,
+    shortcuts_enabled: bool = False,
+) -> list[dict]:
     """Executa verificações ao vivo de PipeWire, BlueZ, HFP, OBEX, PBAP e áudio."""
     results: list[dict] = []
     host = socket.gethostname() or tr("your_pc")
@@ -3448,18 +3527,48 @@ def run_diagnostics(backend: TelephonyBackend, kdeconnect_enabled: bool = False)
                     "fix": tr("diag_kdec_no_dev_fix"),
                 })
 
+    # 8. Atalhos globais Wayland (opcional)
+    if not shortcuts_enabled:
+        results.append({
+            "name": tr("diag_shortcuts_name"),
+            "status": "ok",
+            "detail": tr("diag_shortcuts_disabled"),
+            "fix": "",
+        })
+    elif GlobalShortcutsManager.is_portal_available(getattr(backend, "bus", None)):
+        results.append({
+            "name": tr("diag_shortcuts_name"),
+            "status": "ok",
+            "detail": tr("diag_shortcuts_ok"),
+            "fix": "",
+        })
+    else:
+        results.append({
+            "name": tr("diag_shortcuts_name"),
+            "status": "warn",
+            "detail": tr("diag_shortcuts_unavail"),
+            "fix": tr("diag_shortcuts_fix"),
+        })
+
     return results
 
 
 class HelpDiagnosticDialog(QDialog):
-    """Janela de Ajuda + Diagnóstico automático (bilíngue PT/EN)."""
+    """Janela de Ajuda + Atalhos + Diagnóstico automático (PT/EN/ES)."""
 
     kdeconnect_toggle_requested = pyqtSignal(bool)
 
-    def __init__(self, backend: TelephonyBackend, parent=None, kdeconnect_getter=None):
+    def __init__(
+        self,
+        backend: TelephonyBackend,
+        parent=None,
+        kdeconnect_getter=None,
+        shortcuts_getter=None,
+    ):
         super().__init__(parent)
         self.backend = backend
         self._kdeconnect_getter = kdeconnect_getter or (lambda: False)
+        self._shortcuts_getter = shortcuts_getter or (lambda: False)
         self.setWindowIcon(make_phone_icon())
         self.setMinimumSize(460, 520)
         self.resize(480, 560)
@@ -3496,7 +3605,27 @@ class HelpDiagnosticDialog(QDialog):
 
         self.tabs.addTab(diag_tab, tr("help_tab_diag"))
 
-        # --- Tab 2: Setup Guide ---
+        # --- Tab 2: Shortcuts ---
+        shortcuts_tab = QWidget()
+        shl = QVBoxLayout(shortcuts_tab)
+        shl.setContentsMargins(4, 10, 4, 4)
+
+        shortcuts_scroll = QScrollArea()
+        shortcuts_scroll.setWidgetResizable(True)
+        shortcuts_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.shortcuts_label = QLabel("")
+        self.shortcuts_label.setWordWrap(True)
+        self.shortcuts_label.setTextFormat(Qt.TextFormat.RichText)
+        self.shortcuts_label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.shortcuts_label.setStyleSheet(
+            "background-color: #242832; border: 1px solid #323846; border-radius: 10px; padding: 14px; line-height: 1.45;"
+        )
+        shortcuts_scroll.setWidget(self.shortcuts_label)
+        shl.addWidget(shortcuts_scroll)
+
+        self.tabs.addTab(shortcuts_tab, tr("help_tab_shortcuts"))
+
+        # --- Tab 3: Setup Guide ---
         guide_tab = QWidget()
         gl = QVBoxLayout(guide_tab)
         gl.setContentsMargins(4, 10, 4, 4)
@@ -3548,22 +3677,37 @@ class HelpDiagnosticDialog(QDialog):
     def retranslate_ui(self) -> None:
         self.setWindowTitle(tr("help_window_title", app=APP_NAME))
         self.tabs.setTabText(0, tr("help_tab_diag"))
-        self.tabs.setTabText(1, tr("help_tab_guide"))
+        self.tabs.setTabText(1, tr("help_tab_shortcuts"))
+        self.tabs.setTabText(2, tr("help_tab_guide"))
         self.btn_retest.setText(tr("help_btn_retest"))
         self.btn_copy_diag.setText(tr("help_btn_copy"))
         self.btn_close.setText(tr("help_btn_close"))
         host = socket.gethostname() or tr("your_pc")
         self.guide_label.setText(tr("guide_html", host=host))
+        self._refresh_shortcuts_text()
         self.refresh_diagnostics()
 
+    def _refresh_shortcuts_text(self) -> None:
+        status_html = (
+            tr("shortcuts_status_on")
+            if bool(self._shortcuts_getter())
+            else tr("shortcuts_status_off")
+        )
+        self.shortcuts_label.setText(tr("shortcuts_html", status=status_html))
+
     def refresh_diagnostics(self) -> None:
+        self._refresh_shortcuts_text()
         while self.diag_list_layout.count():
             item = self.diag_list_layout.takeAt(0)
             w = item.widget()
             if w:
                 w.deleteLater()
 
-        checks = run_diagnostics(self.backend, bool(self._kdeconnect_getter()))
+        checks = run_diagnostics(
+            self.backend,
+            bool(self._kdeconnect_getter()),
+            bool(self._shortcuts_getter()),
+        )
         self._last_checks = checks
         err_count = sum(1 for c in checks if c["status"] == "error")
         warn_count = sum(1 for c in checks if c["status"] == "warn")
@@ -3766,7 +3910,6 @@ class SettingsDialog(QDialog):
         self.lbl_shortcuts_hint.setStyleSheet(
             "color: #9ca3af; font-size: 11px; background: transparent; margin-left: 22px;"
         )
-        self.lbl_shortcuts_hint.setVisible(not self._shortcuts_portal_ok)
         il.addWidget(self.lbl_shortcuts_hint)
 
         layout.addWidget(int_card)
@@ -3867,7 +4010,11 @@ class SettingsDialog(QDialog):
         self.chk_autostart.setText(tr("settings_autostart_enable"))
         self.chk_shortcuts.setText(tr("settings_shortcuts_enable"))
         self.chk_shortcuts.setToolTip(tr("settings_shortcuts_tooltip"))
-        self.lbl_shortcuts_hint.setText(tr("settings_shortcuts_unavail"))
+        self.lbl_shortcuts_hint.setText(
+            tr("settings_shortcuts_tooltip")
+            if self._shortcuts_portal_ok
+            else tr("settings_shortcuts_unavail")
+        )
         self.sec_data.setText(tr("settings_sec_data"))
         self.lbl_data_desc.setText(tr("settings_data_desc"))
         self.btn_clear_tmp.setText(tr("settings_btn_clear_tmp"))
@@ -5052,6 +5199,8 @@ class BTPhoneApp:
         self.shortcuts_mgr.set_enabled(
             bool(self.settings.get("global_shortcuts_enabled", False))
         )
+        if self._help_dialog is not None and self._help_dialog.isVisible():
+            self._help_dialog.refresh_diagnostics()
 
     def _on_shortcut_answer(self) -> None:
         for c_path, c_info in self.backend.calls.items():
@@ -5153,6 +5302,7 @@ class BTPhoneApp:
                 self.backend,
                 self.dialer,
                 kdeconnect_getter=lambda: self._kdeconnect_enabled,
+                shortcuts_getter=lambda: bool(self.settings.get("global_shortcuts_enabled", False)),
             )
         else:
             self._help_dialog.retranslate_ui()
