@@ -32,11 +32,15 @@ Se conecta de forma nativa al servicio **PipeWire Telephony** (`org.pipewire.Tel
 ## Funciones
 
 - **Siempre activo en la bandeja del sistema** (soporta `--minimized` y activación directa de inicio automático en **Configuración `⚙`**).
-- **Popup de llamada entrante + aviso de llamada perdida:** ventana siempre visible con nombre/número, **Contestar / Rechazar**, temporizador, **Silenciar**, teclado **DTMF** y notificación discreta de llamadas perdidas (solo en RAM).
+- **Popup de llamada entrante + aviso persistente de llamada perdida:** ventana siempre visible con nombre/número, **Contestar / Rechazar**, temporizador, **Silenciar**, teclado **DTMF**, notificación persistente y contador en RAM en la pestaña **Recientes**.
+- **Batería en la barra superior, selector de teléfono y reconexión automática:** muestra la batería por Bluetooth (`org.bluez.Battery1`) si está disponible, permite elegir entre varios teléfonos conectados y se recupera automáticamente tras desconexiones o suspensión (con botón **Reconectar**).
 - **Audio inteligente (`RejectSCO`):**
   - Contestas en el **teléfono** → el audio se queda en el teléfono.
   - Contestas o llamas desde el **PC** → el audio pasa automáticamente al PC.
   - Botón en vivo durante la llamada para cambiar **PC ↔ Teléfono** en cualquier momento.
+- **Marcador práctico:** limpia automáticamente números pegados con formato (ej. `+55 (11) 99999-1234`) y permite pulsar **Enter** para llamar.
+- **Pestaña KDE Connect opcional:** abrir SMS, hacer sonar el teléfono, enviar ping, enviar varios archivos a la vez y enviar texto/enlaces desde el portapapeles.
+- **Atajos globales Wayland opcionales:** desactivados por defecto (`Ctrl+Alt+A` / `Ctrl+Alt+R`) mediante el portal XDG `GlobalShortcuts` cuando el compositor lo soporta.
 - **Contactos y Recientes 100% en memoria:** carga contactos y últimas 50 llamadas por Bluetooth PBAP y limpia todo al desconectar.
 - **Actualizador integrado con SHA-256:** busca nuevas versiones en GitHub Releases, valida el checksum **SHA-256** y actualiza en 1 clic.
 - **Interfaz en 3 idiomas (Inglés, Portugués y Español):** detecta automáticamente el idioma del sistema (`pt_*` → Portugués, `es_*` → Español, resto → Inglés), con cambio en vivo desde la bandeja (o `--lang=es`, `--lang=en`, `--lang=pt`).
@@ -61,9 +65,9 @@ Se conecta de forma nativa al servicio **PipeWire Telephony** (`org.pipewire.Tel
 
 ## Compatibilidad verificada
 
-| Distro / Entorno | Arquitectura | Teléfono | Resultado |
-| :--- | :--- | :--- | :--- |
-| CachyOS / KDE Plasma 6 (Wayland) | x86_64 | Samsung Galaxy S23 FE (Android) | ✅ Verificado (llamadas, audio PC ↔ teléfono, contactos, recientes, KDE Connect) |
+| Distro / Entorno | Arquitectura | Teléfono | Auriculares / Audio | Resultado |
+| :--- | :--- | :--- | :--- | :--- |
+| CachyOS / KDE Plasma 6 (Wayland) | x86_64 | Samsung Galaxy S23 FE (Android) | Micrófono + audio del PC | ✅ Verificado (llamadas, audio PC ↔ teléfono, contactos, recientes, KDE Connect) |
 
 *¿Probaste en otra distro, escritorio, iPhone o Raspberry Pi? ¡Abre un issue o PR para añadir tu reporte a la tabla!*
 
