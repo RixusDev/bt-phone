@@ -31,8 +31,8 @@ Se conecta de forma nativa al servicio **PipeWire Telephony** (`org.pipewire.Tel
 
 ## Funciones
 
-- **Siempre activo en la bandeja del sistema** (soporta `--minimized` y activación directa de inicio automático en **Configuración `⚙`**).
-- **Popup de llamada entrante + aviso persistente de llamada perdida:** ventana siempre visible con nombre/número, **Contestar / Rechazar**, temporizador, **Silenciar**, teclado **DTMF**, notificación persistente y contador en RAM en la pestaña **Recientes**.
+- **Siempre activo en la bandeja + No molestar:** soporta `--minimized`, inicio automático en **Configuración `⚙`** y modo **No molestar** en el menú de la bandeja para pausar el popup y el tono durante reuniones o juegos.
+- **Popup de llamada entrante + notificaciones interactivas:** ventana siempre visible con nombre/número, botones **Contestar / Rechazar** tanto en el popup como directamente en la notificación nativa de KDE/escritorio, temporizador, **Silenciar**, teclado **DTMF**, notificación persistente de llamada perdida con botón **Devolver llamada** y contador en RAM en **Recientes**.
 - **Batería en la barra superior, selector de teléfono y reconexión automática:** muestra la batería por Bluetooth (`org.bluez.Battery1`) si está disponible, permite elegir entre varios teléfonos conectados y se recupera automáticamente tras desconexiones o suspensión (con botón **Reconectar**).
 - **Audio inteligente (`RejectSCO`):**
   - Contestas en el **teléfono** → el audio se queda en el teléfono.
@@ -42,10 +42,10 @@ Se conecta de forma nativa al servicio **PipeWire Telephony** (`org.pipewire.Tel
 - **Pestaña KDE Connect opcional:** abrir SMS, hacer sonar el teléfono, enviar ping, enviar varios archivos a la vez y enviar texto/enlaces desde el portapapeles.
 - **Atajos globales Wayland opcionales:** desactivados por defecto (`Ctrl+Alt+A` / `Ctrl+Alt+R`) mediante el portal XDG `GlobalShortcuts` cuando el compositor lo soporta.
 - **Contactos y Recientes 100% en memoria:** carga contactos y últimas 50 llamadas por Bluetooth PBAP y limpia todo al desconectar.
-- **Actualizador integrado con SHA-256:** busca nuevas versiones en GitHub Releases, valida el checksum **SHA-256** y actualiza en 1 clic.
+- **Actualizador integrado con SHA-256:** busca nuevas versiones en GitHub Releases con caché `ETag` (desactivable en **Configuración `⚙`** para uso 100% offline), filtra por arquitectura, muestra **Novedades** con el changelog, comprueba permisos antes de descargar, valida **SHA-256** (o sintaxis Python en modo código fuente) y pide confirmación antes de reiniciar durante una llamada activa.
 - **Interfaz en 3 idiomas (Inglés, Portugués y Español):** detecta automáticamente el idioma del sistema (`pt_*` → Portugués, `es_*` → Español, resto → Inglés), con cambio en vivo desde la bandeja (o `--lang=es`, `--lang=en`, `--lang=pt`).
-- **Ayuda y Diagnóstico (`?`):** prueba PipeWire Telephony, Bluetooth/HFP, teléfono conectado, BlueZ OBEX, permisos PBAP, herramientas de audio y KDE Connect, con botón **Copiar diagnóstico** (sin datos personales) para reportar problemas.
-- **Configuración (`⚙`) y Tono opcional en el PC:** 4 tonos integrados + archivo propio (`.wav`/`.ogg`/`.mp3`/`.flac`), control de volumen, pestaña opcional **KDE Connect**, inicio automático y botones separados para **Limpiar temporales**, **Restaurar valores** o **Desinstalar y borrar todo**.
+- **Ayuda, Atajos y Diagnóstico (`?`):** incluye una pestaña dedicada de **Atajos** y prueba PipeWire Telephony, Bluetooth/HFP, teléfono conectado, BlueZ OBEX, permisos PBAP, herramientas de audio, KDE Connect y el portal Wayland `GlobalShortcuts`, con botón **Copiar diagnóstico** (sin datos personales) para reportar problemas.
+- **Configuración (`⚙`) y Tono opcional en el PC:** 4 tonos integrados + archivo propio (`.wav`/`.ogg`/`.mp3`/`.flac`), control de volumen, pestaña opcional **KDE Connect**, inicio automático, actualizaciones automáticas, atajos Wayland y botones separados para **Limpiar temporales**, **Restaurar valores** o **Desinstalar y borrar todo**.
 - **Ligero:** ~40 MB de RAM y ~0 MB de VRAM (PyQt6 `QWidget` puro).
 
 ## Requisitos
@@ -82,7 +82,23 @@ Se conecta de forma nativa al servicio **PipeWire Telephony** (`org.pipewire.Tel
 3. Empareja tu teléfono por Bluetooth y configura los permisos:
    - **Android:** **Ajustes → Bluetooth** → engranaje junto a tu PC → **Llamadas telefónicas: ON**, **Acceso a contactos: ON**, **Audio multimedia: OFF** *(opcional)*.
    - **iPhone (iOS):** **Ajustes → Bluetooth** → **`(i)`** junto a tu PC → **Sincronizar contactos: ON**.
-4. Usa **`⚙`** para activar el inicio automático o personalizar el tono, y **`?`** para ejecutar el diagnóstico en vivo.
+4. Usa **`⚙`** para activar el inicio automático (`--minimized`) o personalizar el tono, y **`?`** para ver los atajos y ejecutar el diagnóstico en vivo.
+
+## Solución de problemas (Troubleshooting)
+
+- **El teléfono está emparejado, pero BT Phone no lo detecta:**
+  - Verifica que **Llamadas telefónicas** esté activado en los ajustes Bluetooth de tu PC en el teléfono.
+  - Comprueba que PipeWire Telephony esté activo:
+    ```bash
+    busctl --user list | grep -i telephony
+    bluetoothctl show | grep -i handsfree
+    ```
+  - Si falta `org.pipewire.Telephony`, tu versión de PipeWire probablemente es anterior a 1.4 o `hfp_hf` no está habilitado en WirePlumber.
+- **Contactos o Recientes vacíos / tiempo agotado:**
+  - Activa **Acceso a contactos** en los ajustes Bluetooth de tu PC en el teléfono y pulsa **Actualizar**.
+  - Verifica que BlueZ OBEX esté activo: `busctl --user list | grep -i obex`.
+- **El audio de la llamada va al dispositivo equivocado:**
+  - Usa el botón **PC ↔ Teléfono** directamente en el popup de llamada y verifica el micrófono/salida predeterminados del sistema.
 
 ## Desinstalación
 
