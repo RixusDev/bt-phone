@@ -32,12 +32,15 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
 ## Features
 
 - **System tray daemon:** Stays running quietly in the system tray (supports `--minimized` and one-click autostart toggle in **Settings `⚙`**).
-- **Incoming call popup & missed call alerts:** Always-on-top window with caller name/number, **Answer / Reject**, call timer, **Mute**, **DTMF keypad**, and subtle desktop notifications for missed calls (RAM-only).
+- **Incoming call popup & persistent missed call alerts:** Always-on-top window with caller name/number, **Answer / Reject**, call timer, **Mute**, **DTMF keypad**, persistent desktop notifications for missed calls, and an in-RAM unread counter on the **Recents** tab.
+- **Phone battery, multi-phone selector & auto-reconnect:** Shows Bluetooth phone battery (`org.bluez.Battery1`) in the top bar when exposed, switches cleanly between multiple connected phones, and automatically recovers after Bluetooth drops or system suspend (with a one-click **Reconnect** action).
 - **Smart audio routing (`RejectSCO`):**
   - Answer on your **phone** → call audio stays on the phone.
   - Answer or dial from your **PC** → call audio routes automatically to the PC.
   - Live toggle button during calls to switch audio **PC ↔ Phone** anytime.
-- **Simple dialer:** Numeric keypad with physical keyboard support.
+- **Simple dialer:** Numeric keypad with physical keyboard support, automatic cleanup when pasting formatted numbers (e.g. `+55 (11) 99999-1234`), and **Enter** to dial.
+- **Optional KDE Connect tab:** Send SMS, ring phone, ping, send multiple files at once, or send clipboard text/links directly from BT Phone.
+- **Optional Wayland global shortcuts:** Opt-in (disabled by default) `Ctrl+Alt+A` / `Ctrl+Alt+R` via the XDG `GlobalShortcuts` portal when supported by your compositor.
 - **In-memory Contacts & Recents:** Loads contacts and the last 50 calls via Bluetooth PBAP; cleared immediately on disconnect.
 - **Built-in GitHub updater:** Automatically checks GitHub Releases for new versions, verifies the **SHA-256 checksum**, and updates the AppImage in one click with a restart prompt.
 - **Multilingual UI (English, Portuguese & Spanish):** Automatically follows your system locale (`pt_*` → Portuguese, `es_*` → Spanish, all other locales → English), with a live language switcher in the system tray menu (or `--lang=en`, `--lang=pt`, `--lang=es`).
@@ -65,9 +68,9 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
 
 ## Verified Compatibility
 
-| Distro / Desktop | Arch | Phone | Result |
-| :--- | :--- | :--- | :--- |
-| CachyOS / KDE Plasma 6 (Wayland) | x86_64 | Samsung Galaxy S23 FE (Android) | ✅ Verified (calls, PC ↔ Phone audio, contacts, recents, KDE Connect) |
+| Distro / Desktop | Arch | Phone | Headset / Audio | Result |
+| :--- | :--- | :--- | :--- | :--- |
+| CachyOS / KDE Plasma 6 (Wayland) | x86_64 | Samsung Galaxy S23 FE (Android) | PC mic + speakers/wired headset | ✅ Verified (calls, PC ↔ Phone audio, contacts, recents, KDE Connect) |
 
 *Tested on another distro, desktop, iPhone, or Raspberry Pi? Open an issue or PR to add your report!*
 
