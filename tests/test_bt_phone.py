@@ -51,7 +51,7 @@ def _install_stubs_if_missing() -> None:
 
             for name in (
                 "QApplication", "QCheckBox", "QComboBox", "QDialog", "QFileDialog", "QFrame",
-                "QGridLayout", "QHBoxLayout", "QLabel", "QLineEdit", "QListWidget",
+                "QGridLayout", "QHBoxLayout", "QInputDialog", "QLabel", "QLineEdit", "QListWidget",
                 "QListWidgetItem", "QMainWindow", "QMenu", "QMessageBox", "QPushButton",
                 "QScrollArea", "QSizePolicy", "QSlider", "QSystemTrayIcon",
                 "QTabWidget", "QVBoxLayout", "QWidget",
@@ -337,6 +337,88 @@ class TestRingtoneAndSettings(unittest.TestCase):
         self.assertIn("[WARN] Check #2: BlueZ OBEX", report)
         self.assertNotIn("PrivatePhoneName", report)
         self.assertNotIn("+5511999990000", report)
+
+
+class TestV170FeaturesAndRegressions(unittest.TestCase):
+    def test_sanitize_dial_number(self):
+        self.assertEqual(bt_phone.sanitize_dial_number("+55 (11) 99999-1234"), "+5511999991234")
+        self.assertEqual(bt_phone.sanitize_dial_number("Tel: 0800.123.4567 *1#"), "08001234567*1#")
+        self.assertEqual(bt_phone.sanitize_dial_number("abc ---"), "")
+        self.assertEqual(bt_phone.sanitize_dial_number(""), "")
+
+    def test_format_status_connected_with_and_without_battery(self):
+        bt_phone.set_language("pt")
+        self.assertEqual(
+            bt_phone.format_status_connected("Galaxy S23 FE", 82),
+            "Conectado: Galaxy S23 FE • 🔋 82%",
+        )
+        self.assertEqual(
+            bt_phone.format_status_connected("Galaxy S23 FE", None),
+            "Conectado: Galaxy S23 FE",
+        )
+        self.assertEqual(
+            bt_phone.format_status_connected("Galaxy S23 FE", -1),
+            "Conectado: Galaxy S23 FE",
+        )
+
+    def test_kdeconnect_ping_passes_string_argument_regression(self):
+        """Regression: KDE Connect overloads sendPing() / sendPing(s); must pass 1 string arg."""
+        calls = []
+
+        class FakeBus:
+            def get_object(self, bus_name, obj_path):
+                return (bus_name, obj_path)
+
+        class FakeInterface:
+            def __init__(self, obj, iface):
+                self.obj = obj
+                self.iface = iface
+
+            def sendPing(self, *args):
+                calls.append((self.iface, args))
+
+            def shareText(self, *args):
+                calls.append((self.iface, "shareText", args))
+
+            def shareUrl(self, *args):
+                calls.append((self.iface, "shareUrl", args))
+
+        orig_iface = getattr(bt_phone.dbus, "Interface", None)
+        orig_str = getattr(bt_phone.dbus, "String", None)
+        bt_phone.dbus.Interface = FakeInterface
+        bt_phone.dbus.String = lambda s: f"DBUS_STR:{s}"
+        try:
+            client = bt_phone.KDEConnectClient(FakeBus())
+            client.ping("dev123")
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0][0], "org.kde.kdeconnect.device.ping")
+            self.assertEqual(len(calls[0][1]), 1)
+            self.assertEqual(calls[0][1][0], "DBUS_STR:Ping!")
+
+            client.share_text("dev123", "https://example.com")
+            self.assertEqual(calls[1], ("org.kde.kdeconnect.device.share", "shareText", ("DBUS_STR:https://example.com",)))
+        finally:
+            if orig_iface is not None:
+                bt_phone.dbus.Interface = orig_iface
+            if orig_str is not None:
+                bt_phone.dbus.String = orig_str
+
+    def test_primary_gateway_multi_phone_selection(self):
+        backend = bt_phone.TelephonyBackend.__new__(bt_phone.TelephonyBackend)
+        backend.gateways = {
+            "/gw/1": {"address": "AA:BB:CC:DD:EE:01", "name": "Phone A"},
+            "/gw/2": {"address": "AA:BB:CC:DD:EE:02", "name": "Phone B"},
+        }
+        backend._selected_gateway = None
+        self.assertEqual(backend.primary_gateway(), "/gw/1")
+        backend._selected_gateway = "/gw/2"
+        self.assertEqual(backend.primary_gateway(), "/gw/2")
+        # Se o selecionado desconectar, cai para o restante
+        backend.gateways.pop("/gw/2")
+        self.assertEqual(backend.primary_gateway(), "/gw/1")
+
+    def test_global_shortcuts_default_disabled(self):
+        self.assertFalse(bt_phone.DEFAULT_SETTINGS["global_shortcuts_enabled"])
 
 
 if __name__ == "__main__":
