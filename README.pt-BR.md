@@ -31,22 +31,21 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
 
 ## Recursos
 
-- **Sempre ativo na bandeja do sistema** (suporta `--minimized` e botão de ativar/desativar inicialização automática direto em **Configurações `⚙`**).
-- **Popup flutuante + aviso persistente de chamada perdida:** mostra nome/número do contato, botões **Atender / Recusar**, cronômetro, **Mudo**, teclado **DTMF**, notificação persistente no histórico do KDE e contador em RAM na aba **Recentes**.
+- **Sempre ativo na bandeja + Não perturbe:** roda discretamente na bandeja (suporta `--minimized`, autostart em **Configurações `⚙`** e modo **Não perturbe** no menu da bandeja para pausar popup e toque durante reuniões ou jogos).
+- **Popup flutuante + notificações interativas do KDE:** mostra nome/número do contato, botões **Atender / Recusar** tanto no popup quanto direto na notificação nativa do desktop, cronômetro, **Mudo**, teclado **DTMF**, notificação persistente de chamada perdida com botão **Retornar ligação** e contador em RAM na aba **Recentes**.
 - **Bateria no topo, seletor de celular e reconexão automática:** exibe a bateria do celular via Bluetooth (`org.bluez.Battery1`) quando disponível, permite alternar entre vários celulares conectados e se recupera automaticamente de quedas do Bluetooth ou suspensão do PC (com botão **Reconectar**).
 - **Roteamento inteligente de áudio (`RejectSCO`):**
   - Atendeu no **celular** → o áudio permanece no celular.
   - Atendeu ou ligou pelo **PC** → o áudio vai automaticamente para o PC.
   - Botão dinâmico durante a chamada para alternar **PC ↔ Celular** a qualquer momento.
 - **Discador completo** com teclado numérico, suporte a teclado físico, limpeza automática ao colar números formatados (ex.: `(11) 99999-1234`) e **Enter** para ligar.
-- **Aba KDE Connect opcional:** abrir SMS, tocar celular, enviar ping, enviar vários arquivos de uma vez e enviar texto/links direto da área de transferência.
+- **Integração opcional com KDE Connect:** ativada automaticamente se o KDE Connect estiver rodando (e pode ser ligada/desligada em **Configurações (`⚙`)** ou pela bandeja). Mostra a bateria do celular e atalhos rápidos para **SMS** (`kdeconnect-sms`), **Tocar celular**, **Enviar Ping**, **Enviar vários arquivos** e **Enviar texto/links** da área de transferência.
 - **Atalhos globais Wayland opcionais:** desligados por padrão (`Ctrl+Alt+A` / `Ctrl+Alt+R`), via portal XDG `GlobalShortcuts` quando suportado pelo compositor.
 - **Contatos e Recentes 100% em memória:** busca contatos e últimas 50 chamadas direto do celular via Bluetooth PBAP e limpa tudo automaticamente ao desconectar.
-- **Atualizador integrado ao GitHub:** verifica automaticamente novas releases, valida o **checksum SHA-256** e permite atualizar o AppImage em 1 clique com aviso para reiniciar.
+- **Atualizador integrado ao GitHub:** verifica novas releases usando cache `ETag` (pode ser desativado em **Configurações `⚙`** para uso 100% offline), escolhe o AppImage pela arquitetura do PC, mostra o botão **Novidades** com o changelog, checa permissão de escrita antes de baixar, valida o **checksum SHA-256** (ou sintaxe Python no modo código-fonte) e pede confirmação antes de reiniciar em chamada ativa.
 - **Interface em 3 idiomas (Português, Inglês e Espanhol):** detecta automaticamente o idioma do sistema (`pt_*` → Português, `es_*` → Espanhol, demais idiomas → Inglês), com opção de trocar ao vivo pelo menu da bandeja (ou `--lang=pt`, `--lang=en`, `--lang=es`).
-- **Ajuda e Diagnóstico integrados (botão `?`):** testa automaticamente PipeWire Telephony, adaptador Bluetooth/HFP, celular conectado, BlueZ OBEX, permissão de Contatos (PBAP), controles de áudio (`wpctl`/`pactl`) e o KDE Connect opcional, com botão **Copiar diagnóstico** (anônimo, sem dados pessoais) para facilitar relatos de bugs.
-- **Configurações (botão `⚙`) e Toque no PC opcional:** ative ou desative o toque no PC ao receber ligações (4 toques embutidos + escolha de arquivo `.wav`/`.ogg`/`.mp3`/`.flac` próprio, controle de volume e botão testar), ligue/desligue a aba KDE Connect e gerencie dados com botões separados para **Limpar temporários**, **Restaurar padrões** ou **Desinstalar e apagar tudo (inclui o AppImage)**.
-- **Integração opcional com KDE Connect:** ativada automaticamente se o KDE Connect estiver rodando (e pode ser ligada/desligada a qualquer momento em **Configurações (`⚙`)** ou pela bandeja). Mostra a bateria do celular e atalhos rápidos para **SMS** (`kdeconnect-sms`), **Tocar celular**, **Enviar arquivo** e **Ping**.
+- **Ajuda, Atalhos e Diagnóstico integrados (botão `?`):** traz uma aba dedicada de **Atalhos** e testa automaticamente PipeWire Telephony, adaptador Bluetooth/HFP, celular conectado, BlueZ OBEX, permissão de Contatos (PBAP), controles de áudio (`wpctl`/`pactl`), KDE Connect opcional e portal `GlobalShortcuts`, com botão **Copiar diagnóstico** (anônimo, sem dados pessoais) para relatos de bugs.
+- **Configurações (botão `⚙`) e Toque no PC opcional:** ative ou desative o toque no PC ao receber ligações (4 toques embutidos + escolha de arquivo `.wav`/`.ogg`/`.mp3`/`.flac` próprio, controle de volume e botão testar), ligue/desligue KDE Connect, autostart, busca automática de atualizações e atalhos Wayland, e gerencie dados com botões separados para **Limpar temporários**, **Restaurar padrões** ou **Desinstalar e apagar tudo (inclui o AppImage)**.
 - **Leve:** ~40 MB de RAM e ~0 MB de VRAM (interface em PyQt6 `QWidget`, sem Electron/WebEngine).
 
 ## Requisitos
@@ -92,9 +91,9 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
      - **Sincronizar Contatos:** **ATIVADO** *(marque Recentes e Todos os Contatos; ligações já funcionam automaticamente via HFP padrão — testes em iOS são bem-vindos)*
 5. Clique no botão **`?`** no topo do app (ou em **Ajuda e Diagnóstico** no menu da bandeja) a qualquer momento para rodar um diagnóstico ao vivo e ver como corrigir qualquer pendência.
 
-### Iniciar automaticamente com o PC (KDE Plasma)
+### Iniciar automaticamente com o PC
 
-Em **Configurações do Sistema → Inicialização automática**, adicione o `BT-Phone-x86_64.AppImage` com o argumento `--minimized`.
+Abra **Configurações (`⚙`)** e marque **Iniciar minimizado na bandeja ao ligar o PC** (cria automaticamente `~/.config/autostart/bt-phone.desktop` com `--minimized`). Se preferir, também pode adicionar manualmente em **Configurações do Sistema → Inicialização automática**.
 
 ## Solução de problemas (Troubleshooting)
 
