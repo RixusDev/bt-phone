@@ -32,12 +32,15 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
 ## Recursos
 
 - **Sempre ativo na bandeja do sistema** (suporta `--minimized` e botão de ativar/desativar inicialização automática direto em **Configurações `⚙`**).
-- **Popup flutuante + aviso de chamada perdida:** mostra nome/número do contato, botões **Atender / Recusar**, cronômetro, **Mudo**, teclado **DTMF** e notificação discreta quando uma ligação é perdida (100% em RAM).
+- **Popup flutuante + aviso persistente de chamada perdida:** mostra nome/número do contato, botões **Atender / Recusar**, cronômetro, **Mudo**, teclado **DTMF**, notificação persistente no histórico do KDE e contador em RAM na aba **Recentes**.
+- **Bateria no topo, seletor de celular e reconexão automática:** exibe a bateria do celular via Bluetooth (`org.bluez.Battery1`) quando disponível, permite alternar entre vários celulares conectados e se recupera automaticamente de quedas do Bluetooth ou suspensão do PC (com botão **Reconectar**).
 - **Roteamento inteligente de áudio (`RejectSCO`):**
   - Atendeu no **celular** → o áudio permanece no celular.
   - Atendeu ou ligou pelo **PC** → o áudio vai automaticamente para o PC.
   - Botão dinâmico durante a chamada para alternar **PC ↔ Celular** a qualquer momento.
-- **Discador completo** com teclado numérico e suporte a teclado físico.
+- **Discador completo** com teclado numérico, suporte a teclado físico, limpeza automática ao colar números formatados (ex.: `(11) 99999-1234`) e **Enter** para ligar.
+- **Aba KDE Connect opcional:** abrir SMS, tocar celular, enviar ping, enviar vários arquivos de uma vez e enviar texto/links direto da área de transferência.
+- **Atalhos globais Wayland opcionais:** desligados por padrão (`Ctrl+Alt+A` / `Ctrl+Alt+R`), via portal XDG `GlobalShortcuts` quando suportado pelo compositor.
 - **Contatos e Recentes 100% em memória:** busca contatos e últimas 50 chamadas direto do celular via Bluetooth PBAP e limpa tudo automaticamente ao desconectar.
 - **Atualizador integrado ao GitHub:** verifica automaticamente novas releases, valida o **checksum SHA-256** e permite atualizar o AppImage em 1 clique com aviso para reiniciar.
 - **Interface em 3 idiomas (Português, Inglês e Espanhol):** detecta automaticamente o idioma do sistema (`pt_*` → Português, `es_*` → Espanhol, demais idiomas → Inglês), com opção de trocar ao vivo pelo menu da bandeja (ou `--lang=pt`, `--lang=en`, `--lang=es`).
@@ -65,9 +68,9 @@ Conecta-se nativamente ao serviço **PipeWire Telephony** (`org.pipewire.Telepho
 
 ## Compatibilidade verificada
 
-| Distro / Ambiente | Arquitetura | Celular | Resultado |
-| :--- | :--- | :--- | :--- |
-| CachyOS / KDE Plasma 6 (Wayland) | x86_64 | Samsung Galaxy S23 FE (Android) | ✅ Verificado (ligações, áudio PC ↔ celular, contatos, recentes, KDE Connect) |
+| Distro / Ambiente | Arquitetura | Celular | Headset / Áudio | Resultado |
+| :--- | :--- | :--- | :--- | :--- |
+| CachyOS / KDE Plasma 6 (Wayland) | x86_64 | Samsung Galaxy S23 FE (Android) | Microfone + áudio do PC | ✅ Verificado (ligações, áudio PC ↔ celular, contatos, recentes, KDE Connect) |
 
 *Testou em outra distro, ambiente gráfico, iPhone ou Raspberry Pi? Abra uma issue ou PR para entrarmos seu relato na tabela!*
 
