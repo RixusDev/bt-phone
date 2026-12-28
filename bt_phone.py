@@ -39,6 +39,7 @@ from PyQt6.QtWidgets import (
     QFrame,
     QGridLayout,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -57,7 +58,7 @@ from PyQt6.QtWidgets import (
 )
 
 APP_NAME = "BT Phone"
-APP_VERSION = "1.6.0"
+APP_VERSION = "1.7.0"
 SETTINGS_DIR = Path.home() / ".config" / "bt-phone"
 SETTINGS_FILE = SETTINGS_DIR / "settings.json"
 LEGACY_DATA_DIR = Path.home() / ".local" / "share" / "bt-phone"
@@ -72,6 +73,7 @@ DEFAULT_SETTINGS: dict = {
     "ringtone_volume": 80,
     "kdeconnect_enabled": None,  # None = auto-detect if running
     "language": "",  # "" = auto-detect from system locale
+    "global_shortcuts_enabled": False,  # Opt-in XDG GlobalShortcuts (Wayland)
 }
 GITHUB_REPO = "RixusDev/bt-phone"
 GITHUB_API_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
@@ -256,6 +258,23 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "settings_sec_integrations": "Integrações",
         "settings_kdec_enable": "Ativar aba KDE Connect (SMS, bateria e arquivos)",
         "settings_autostart_enable": "Iniciar minimizado na bandeja ao ligar o PC",
+        "settings_shortcuts_enable": "Atalhos globais Wayland (Ctrl+Alt+A / Ctrl+Alt+R)",
+        "settings_shortcuts_tooltip": "Ctrl+Alt+A: Atender ligação recebida • Ctrl+Alt+R: Recusar ou desligar",
+        "settings_shortcuts_unavail": "Portal XDG GlobalShortcuts indisponível neste compositor/desktop.",
+        "shortcut_answer_desc": "Atender ligação recebida no BT Phone",
+        "shortcut_reject_desc": "Recusar ou desligar ligação no BT Phone",
+        "status_connected_bat": "Conectado: {name} • 🔋 {pct}%",
+        "status_reconnecting": "Reconectando ao celular...",
+        "btn_reconnect": "Reconectar",
+        "tray_reconnect": "Reconectar celular Bluetooth",
+        "phone_selector_label": "Celular ativo:",
+        "tab_recents_badge": "Recentes ({count})",
+        "kdec_btn_text": "📋  Enviar texto",
+        "kdec_text_dialog_title": "Enviar texto ou link",
+        "kdec_text_dialog_prompt": "Digite ou cole o texto/link para enviar ao celular:",
+        "kdec_msg_text": "Texto enviado para {name}!",
+        "kdec_msg_files": "{count} arquivos enviados para {name}!",
+        "kdec_device_label": "Celular:",
         "settings_sec_data": "Dados do aplicativo",
         "settings_data_desc": "O BT Phone nunca salva contatos nem histórico de chamadas no disco. Apenas suas preferências ficam em ~/.config/bt-phone/settings.json e os toques gerados ficam em /tmp.",
         "settings_btn_clear_tmp": "🧹  Limpar temporários",
@@ -478,6 +497,23 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "settings_sec_integrations": "Integrations",
         "settings_kdec_enable": "Enable KDE Connect tab (SMS, battery & files)",
         "settings_autostart_enable": "Start minimized in system tray on login",
+        "settings_shortcuts_enable": "Global Wayland shortcuts (Ctrl+Alt+A / Ctrl+Alt+R)",
+        "settings_shortcuts_tooltip": "Ctrl+Alt+A: Answer incoming call • Ctrl+Alt+R: Reject or hang up",
+        "settings_shortcuts_unavail": "XDG GlobalShortcuts portal is unavailable on this compositor/desktop.",
+        "shortcut_answer_desc": "Answer incoming call in BT Phone",
+        "shortcut_reject_desc": "Reject or hang up call in BT Phone",
+        "status_connected_bat": "Connected: {name} • 🔋 {pct}%",
+        "status_reconnecting": "Reconnecting to phone...",
+        "btn_reconnect": "Reconnect",
+        "tray_reconnect": "Reconnect Bluetooth phone",
+        "phone_selector_label": "Active phone:",
+        "tab_recents_badge": "Recents ({count})",
+        "kdec_btn_text": "📋  Send text",
+        "kdec_text_dialog_title": "Send text or link",
+        "kdec_text_dialog_prompt": "Enter or paste text/link to send to your phone:",
+        "kdec_msg_text": "Text sent to {name}!",
+        "kdec_msg_files": "{count} files sent to {name}!",
+        "kdec_device_label": "Phone:",
         "settings_sec_data": "Application Data",
         "settings_data_desc": "BT Phone never saves contacts or call history to disk. Only your preferences are stored in ~/.config/bt-phone/settings.json and generated ringtones in /tmp.",
         "settings_btn_clear_tmp": "🧹  Clear temp files",
@@ -699,6 +735,23 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "settings_sec_integrations": "Integraciones y Sistema",
         "settings_kdec_enable": "Activar pestaña KDE Connect (SMS, batería y archivos)",
         "settings_autostart_enable": "Iniciar minimizado en la bandeja al encender el PC",
+        "settings_shortcuts_enable": "Atajos globales Wayland (Ctrl+Alt+A / Ctrl+Alt+R)",
+        "settings_shortcuts_tooltip": "Ctrl+Alt+A: Contestar llamada entrante • Ctrl+Alt+R: Rechazar o colgar",
+        "settings_shortcuts_unavail": "El portal XDG GlobalShortcuts no está disponible en este compositor/escritorio.",
+        "shortcut_answer_desc": "Contestar llamada entrante en BT Phone",
+        "shortcut_reject_desc": "Rechazar o colgar llamada en BT Phone",
+        "status_connected_bat": "Conectado: {name} • 🔋 {pct}%",
+        "status_reconnecting": "Reconectando al teléfono...",
+        "btn_reconnect": "Reconectar",
+        "tray_reconnect": "Reconectar teléfono Bluetooth",
+        "phone_selector_label": "Teléfono activo:",
+        "tab_recents_badge": "Recientes ({count})",
+        "kdec_btn_text": "📋  Enviar texto",
+        "kdec_text_dialog_title": "Enviar texto o enlace",
+        "kdec_text_dialog_prompt": "Escribe o pega el texto/enlace para enviar al teléfono:",
+        "kdec_msg_text": "¡Texto enviado a {name}!",
+        "kdec_msg_files": "¡{count} archivos enviados a {name}!",
+        "kdec_device_label": "Teléfono:",
         "settings_sec_data": "Datos de la aplicación",
         "settings_data_desc": "BT Phone nunca guarda contactos ni historial en disco. Solo tus preferencias se guardan en ~/.config/bt-phone/settings.json y los tonos generados en /tmp.",
         "settings_btn_clear_tmp": "🧹  Limpiar temporales",
@@ -1915,23 +1968,52 @@ class PhonebookLoaderThread(QThread):
             self.finished_err.emit(self.address, tr("pbap_load_err", err=e))
 
 
-def send_desktop_notification(title: str, body: str, urgency: int = 2) -> None:
-    """Envia notificação nativa do KDE via org.freedesktop.Notifications."""
+def sanitize_dial_number(text: str) -> str:
+    """Remove formatação (espaços, parênteses, traços, letras) mantendo apenas dígitos discáveis."""
+    if not text:
+        return ""
+    return "".join(ch for ch in text if ch in "0123456789+*#")
+
+
+def format_status_connected(name: str, battery: int | None = None) -> str:
+    """Formata o texto da barra superior incluindo bateria quando exposta pelo BlueZ."""
+    if battery is not None and 0 <= int(battery) <= 100:
+        return tr("status_connected_bat", name=name, pct=int(battery))
+    return tr("status_connected", name=name)
+
+
+def send_desktop_notification(
+    title: str,
+    body: str,
+    urgency: int = 2,
+    resident: bool = False,
+    icon: str = "call-start",
+    timeout_ms: int | None = None,
+) -> None:
+    """Envia notificação nativa do desktop via org.freedesktop.Notifications."""
     try:
         bus = dbus.SessionBus()
         obj = bus.get_object(
             "org.freedesktop.Notifications", "/org/freedesktop/Notifications"
         )
         iface = dbus.Interface(obj, "org.freedesktop.Notifications")
+        hints: dict = {"urgency": dbus.Byte(urgency)}
+        if resident:
+            hints["resident"] = dbus.Boolean(True)
+            hints["transient"] = dbus.Boolean(False)
+        if timeout_ms is None:
+            expire = 0 if resident else (15000 if urgency == 2 else 5000)
+        else:
+            expire = int(timeout_ms)
         iface.Notify(
             APP_NAME,
             dbus.UInt32(0),
-            "call-start",
+            icon,
             title,
             body,
             dbus.Array([], signature="s"),
-            dbus.Dictionary({"urgency": dbus.Byte(urgency)}, signature="sv"),
-            dbus.Int32(15000 if urgency == 2 else 5000),
+            dbus.Dictionary(hints, signature="sv"),
+            dbus.Int32(expire),
         )
     except Exception:
         pass
@@ -2019,46 +2101,56 @@ class KDEConnectClient:
         except Exception:
             return False
 
-    def get_primary_device(self) -> dict | None:
+    def list_devices(self) -> list[dict]:
         if not self.is_running():
-            return None
+            return []
+        devices: list[dict] = []
         try:
             daemon = dbus.Interface(
                 self.bus.get_object(self.BUS_NAME, "/modules/kdeconnect"),
                 "org.kde.kdeconnect.daemon",
             )
             ids = list(daemon.devices(dbus.Boolean(True), dbus.Boolean(True)))
-            if not ids:
-                return None
-            dev_id = str(ids[0])
-            dev_obj = self.bus.get_object(
-                self.BUS_NAME, f"/modules/kdeconnect/devices/{dev_id}"
-            )
-            props = dbus.Interface(dev_obj, IFACE_PROPS)
-            name = str(props.Get("org.kde.kdeconnect.device", "name"))
-            charge = None
-            charging = False
-            try:
-                bat_obj = self.bus.get_object(
-                    self.BUS_NAME, f"/modules/kdeconnect/devices/{dev_id}/battery"
-                )
-                bprops = dbus.Interface(bat_obj, IFACE_PROPS)
-                c_val = int(bprops.Get("org.kde.kdeconnect.device.battery", "charge"))
-                if c_val >= 0:
-                    charge = c_val
-                charging = bool(
-                    bprops.Get("org.kde.kdeconnect.device.battery", "isCharging")
-                )
-            except Exception:
-                pass
-            return {
-                "id": dev_id,
-                "name": name,
-                "charge": charge,
-                "charging": charging,
-            }
+            for raw_id in ids:
+                dev_id = str(raw_id)
+                try:
+                    dev_obj = self.bus.get_object(
+                        self.BUS_NAME, f"/modules/kdeconnect/devices/{dev_id}"
+                    )
+                    props = dbus.Interface(dev_obj, IFACE_PROPS)
+                    name = str(props.Get("org.kde.kdeconnect.device", "name"))
+                    charge = None
+                    charging = False
+                    try:
+                        bat_obj = self.bus.get_object(
+                            self.BUS_NAME, f"/modules/kdeconnect/devices/{dev_id}/battery"
+                        )
+                        bprops = dbus.Interface(bat_obj, IFACE_PROPS)
+                        c_val = int(bprops.Get("org.kde.kdeconnect.device.battery", "charge"))
+                        if c_val >= 0:
+                            charge = c_val
+                        charging = bool(
+                            bprops.Get("org.kde.kdeconnect.device.battery", "isCharging")
+                        )
+                    except Exception:
+                        pass
+                    devices.append(
+                        {
+                            "id": dev_id,
+                            "name": name,
+                            "charge": charge,
+                            "charging": charging,
+                        }
+                    )
+                except Exception:
+                    continue
         except Exception:
-            return None
+            return []
+        return devices
+
+    def get_primary_device(self) -> dict | None:
+        devs = self.list_devices()
+        return devs[0] if devs else None
 
     def ring(self, dev_id: str) -> None:
         obj = self.bus.get_object(
@@ -2066,11 +2158,14 @@ class KDEConnectClient:
         )
         dbus.Interface(obj, "org.kde.kdeconnect.device.findmyphone").ring()
 
-    def ping(self, dev_id: str) -> None:
+    def ping(self, dev_id: str, message: str = "Ping!") -> None:
         obj = self.bus.get_object(
             self.BUS_NAME, f"/modules/kdeconnect/devices/{dev_id}/ping"
         )
-        dbus.Interface(obj, "org.kde.kdeconnect.device.ping").sendPing()
+        # KDE Connect expõe sendPing() e sendPing(s); passar string evita erro de assinatura no dbus-python
+        dbus.Interface(obj, "org.kde.kdeconnect.device.ping").sendPing(
+            dbus.String(message)
+        )
 
     def share_file(self, dev_id: str, file_path: str) -> None:
         obj = self.bus.get_object(
@@ -2080,6 +2175,188 @@ class KDEConnectClient:
         dbus.Interface(obj, "org.kde.kdeconnect.device.share").shareUrl(
             dbus.String(url)
         )
+
+    def share_files(self, dev_id: str, file_paths: list[str]) -> int:
+        sent = 0
+        for path in file_paths:
+            if path:
+                self.share_file(dev_id, path)
+                sent += 1
+        return sent
+
+    def share_text(self, dev_id: str, text: str) -> None:
+        obj = self.bus.get_object(
+            self.BUS_NAME, f"/modules/kdeconnect/devices/{dev_id}/share"
+        )
+        dbus.Interface(obj, "org.kde.kdeconnect.device.share").shareText(
+            dbus.String(text)
+        )
+
+
+class GlobalShortcutsManager(QObject):
+    """Gerencia atalhos globais opcionais via XDG GlobalShortcuts Portal (Wayland/KDE)."""
+
+    PORTAL_BUS = "org.freedesktop.portal.Desktop"
+    PORTAL_PATH = "/org/freedesktop/portal/desktop"
+    PORTAL_IFACE = "org.freedesktop.portal.GlobalShortcuts"
+
+    answer_triggered = pyqtSignal()
+    reject_triggered = pyqtSignal()
+
+    def __init__(self, bus=None, parent=None):
+        super().__init__(parent)
+        self.bus = bus
+        self._session_handle: str | None = None
+        self._enabled = False
+        self._signal_connected = False
+        self._token_counter = 0
+
+    @classmethod
+    def is_portal_available(cls, bus=None) -> bool:
+        try:
+            b = bus or dbus.SessionBus()
+            obj = b.get_object(cls.PORTAL_BUS, cls.PORTAL_PATH)
+            introspect = dbus.Interface(obj, "org.freedesktop.DBus.Introspectable")
+            xml = str(introspect.Introspect())
+            return cls.PORTAL_IFACE in xml
+        except Exception:
+            return False
+
+    def set_enabled(self, enabled: bool) -> bool:
+        want = bool(enabled)
+        if want == self._enabled:
+            return self._enabled
+        if not want:
+            self.close()
+            self._enabled = False
+            return False
+        if not self.bus or not self.is_portal_available(self.bus):
+            self._enabled = False
+            return False
+        self._enabled = True
+        self._start_session()
+        return True
+
+    def _next_token(self, prefix: str) -> str:
+        self._token_counter += 1
+        return f"bt_phone_{prefix}_{os.getpid()}_{self._token_counter}"
+
+    def _start_session(self) -> None:
+        try:
+            portal = dbus.Interface(
+                self.bus.get_object(self.PORTAL_BUS, self.PORTAL_PATH),
+                self.PORTAL_IFACE,
+            )
+            req_token = self._next_token("req")
+            sess_token = self._next_token("sess")
+            sender_id = str(self.bus.get_unique_name()).lstrip(":").replace(".", "_")
+            req_path = f"/org/freedesktop/portal/desktop/request/{sender_id}/{req_token}"
+            self.bus.add_signal_receiver(
+                self._on_create_session_response,
+                dbus_interface="org.freedesktop.portal.Request",
+                signal_name="Response",
+                path=req_path,
+            )
+            portal.CreateSession(
+                dbus.Dictionary(
+                    {
+                        "handle_token": dbus.String(req_token),
+                        "session_handle_token": dbus.String(sess_token),
+                    },
+                    signature="sv",
+                )
+            )
+        except Exception:
+            self._enabled = False
+
+    def _on_create_session_response(self, response: int, results: dict) -> None:
+        if int(response) != 0 or not self._enabled:
+            return
+        handle = str(results.get("session_handle", ""))
+        if not handle:
+            return
+        self._session_handle = handle
+        if not self._signal_connected:
+            try:
+                self.bus.add_signal_receiver(
+                    self._on_shortcut_activated,
+                    dbus_interface=self.PORTAL_IFACE,
+                    signal_name="Activated",
+                    path=self.PORTAL_PATH,
+                )
+                self._signal_connected = True
+            except Exception:
+                pass
+        self._bind_shortcuts()
+
+    def _bind_shortcuts(self) -> None:
+        if not self._session_handle or not self._enabled:
+            return
+        try:
+            portal = dbus.Interface(
+                self.bus.get_object(self.PORTAL_BUS, self.PORTAL_PATH),
+                self.PORTAL_IFACE,
+            )
+            shortcuts = dbus.Array(
+                [
+                    dbus.Struct(
+                        (
+                            dbus.String("answer_call"),
+                            dbus.Dictionary(
+                                {
+                                    "description": dbus.String(tr("shortcut_answer_desc")),
+                                    "preferred_trigger": dbus.String("CTRL+ALT+a"),
+                                },
+                                signature="sv",
+                            ),
+                        ),
+                        signature=None,
+                    ),
+                    dbus.Struct(
+                        (
+                            dbus.String("reject_call"),
+                            dbus.Dictionary(
+                                {
+                                    "description": dbus.String(tr("shortcut_reject_desc")),
+                                    "preferred_trigger": dbus.String("CTRL+ALT+r"),
+                                },
+                                signature="sv",
+                            ),
+                        ),
+                        signature=None,
+                    ),
+                ],
+                signature="(sa{sv})",
+            )
+            portal.BindShortcuts(
+                dbus.ObjectPath(self._session_handle),
+                shortcuts,
+                dbus.String(""),
+                dbus.Dictionary(
+                    {"handle_token": dbus.String(self._next_token("bind"))},
+                    signature="sv",
+                ),
+            )
+        except Exception:
+            pass
+
+    def _on_shortcut_activated(self, session_handle, shortcut_id, timestamp, options) -> None:
+        if not self._enabled or str(session_handle) != str(self._session_handle):
+            return
+        sid = str(shortcut_id)
+        if sid == "answer_call":
+            self.answer_triggered.emit()
+        elif sid == "reject_call":
+            self.reject_triggered.emit()
+
+    def close(self) -> None:
+        if self._session_handle and self.bus:
+            try:
+                sess = self.bus.get_object(self.PORTAL_BUS, self._session_handle)
+                dbus.Interface(sess, "org.freedesktop.portal.Session").Close()
+            except Exception:
+                pass
+        self._session_handle = None
 
 
 class TelephonyBackend(QObject):
@@ -2107,6 +2384,9 @@ class TelephonyBackend(QObject):
         self._seen_incoming: set[str] = set()
         self.transport_state: str = "idle"
         self._pc_audio_requested: bool = False
+        self._selected_gateway: str | None = None
+        self._last_bt_address: str = ""
+        self._last_bt_dev_path: str = ""
 
         # Contatos e histórico 100% em memória (limpos ao desconectar)
         self.contacts: list[dict] = []
@@ -2151,10 +2431,28 @@ class TelephonyBackend(QObject):
             signal_name="NameOwnerChanged",
             arg0=TELEPHONY_BUS_NAME,
         )
+        if self.sys_bus:
+            try:
+                self.sys_bus.add_signal_receiver(
+                    self._on_bluez_props_changed,
+                    dbus_interface=IFACE_PROPS,
+                    signal_name="PropertiesChanged",
+                    bus_name="org.bluez",
+                    path_keyword="obj_path",
+                )
+                self.sys_bus.add_signal_receiver(
+                    self._on_bluez_owner_changed,
+                    dbus_interface="org.freedesktop.DBus",
+                    signal_name="NameOwnerChanged",
+                    arg0="org.bluez",
+                )
+            except Exception:
+                pass
 
     def _on_name_owner_changed(self, name, old_owner, new_owner) -> None:
         if new_owner:
-            QTimer.singleShot(500, self.refresh_all)
+            QTimer.singleShot(500, lambda: self.refresh_all(True))
+            QTimer.singleShot(2000, lambda: self.refresh_all(True))
         else:
             self.gateways.clear()
             self.calls.clear()
@@ -2162,23 +2460,81 @@ class TelephonyBackend(QObject):
             self.gateways_changed.emit(dict(self.gateways))
             self.calls_changed.emit(dict(self.calls))
 
-    def _lookup_bt_name(self, address: str) -> str:
+    def _on_bluez_owner_changed(self, name, old_owner, new_owner) -> None:
+        if new_owner:
+            QTimer.singleShot(800, lambda: self.refresh_all(True))
+            QTimer.singleShot(2500, lambda: self.refresh_all(True))
+
+    def _on_bluez_props_changed(self, interface, changed, invalidated, obj_path=None) -> None:
+        iface_str = str(interface)
+        path_str = str(obj_path or "")
+        if iface_str == "org.bluez.Battery1" and "Percentage" in changed:
+            pct = int(changed["Percentage"])
+            updated = False
+            for gw in self.gateways.values():
+                if gw.get("bt_path") == path_str and gw.get("battery") != pct:
+                    gw["battery"] = pct
+                    updated = True
+            if updated:
+                self.gateways_changed.emit(dict(self.gateways))
+        elif iface_str == "org.bluez.Device1" and "Connected" in changed:
+            # Quando o celular desconecta e reconecta (ou volta da suspensão), re-sincroniza sem precisar reabrir o app
+            QTimer.singleShot(700, lambda: self.refresh_all(True))
+            if bool(changed["Connected"]):
+                QTimer.singleShot(2200, lambda: self.refresh_all(True))
+
+    def _lookup_bt_info(self, address: str) -> tuple[str, int | None, str]:
+        """Retorna (nome, bateria_pct_ou_None, bluez_obj_path) para um endereço Bluetooth."""
         if not address or not self.sys_bus:
-            return address or tr("bt_phone_default")
+            return (address or tr("bt_phone_default"), None, "")
         try:
             obj = self.sys_bus.get_object("org.bluez", "/")
             mgr = dbus.Interface(obj, IFACE_OBJ_MGR)
             objects = mgr.GetManagedObjects()
             addr_up = address.upper()
-            for _, ifaces in objects.items():
+            for dev_path, ifaces in objects.items():
                 dev = ifaces.get("org.bluez.Device1")
                 if dev and str(dev.get("Address", "")).upper() == addr_up:
-                    alias = str(dev.get("Alias") or dev.get("Name") or "")
-                    if alias:
-                        return alias
+                    alias = str(dev.get("Alias") or dev.get("Name") or "") or address
+                    bat_iface = ifaces.get("org.bluez.Battery1")
+                    battery = None
+                    if bat_iface and "Percentage" in bat_iface:
+                        try:
+                            pct = int(bat_iface["Percentage"])
+                            if 0 <= pct <= 100:
+                                battery = pct
+                        except Exception:
+                            battery = None
+                    return (alias, battery, str(dev_path))
         except Exception:
             pass
-        return address
+        return (address, None, "")
+
+    def _lookup_bt_name(self, address: str) -> str:
+        return self._lookup_bt_info(address)[0]
+
+    def can_reconnect(self) -> bool:
+        return bool(self._last_bt_dev_path or self._last_bt_address)
+
+    def reconnect_last_device(self) -> bool:
+        """Tenta reconectar via BlueZ ao último celular pareado conhecido nesta sessão."""
+        if not self.sys_bus:
+            return False
+        dev_path = self._last_bt_dev_path
+        if not dev_path and self._last_bt_address:
+            _, _, dev_path = self._lookup_bt_info(self._last_bt_address)
+        if not dev_path:
+            return False
+        try:
+            dev_obj = self.sys_bus.get_object("org.bluez", dev_path)
+            dev_iface = dbus.Interface(dev_obj, "org.bluez.Device1")
+            dev_iface.Connect()
+            QTimer.singleShot(1000, lambda: self.refresh_all(True))
+            QTimer.singleShot(3000, lambda: self.refresh_all(True))
+            return True
+        except Exception:
+            QTimer.singleShot(800, lambda: self.refresh_all(True))
+            return False
 
     def lookup_contact_name(self, number: str) -> str:
         key = normalize_phone_key(number)
@@ -2316,9 +2672,16 @@ class TelephonyBackend(QObject):
                 addr = str(props.get("Address", ""))
                 t_props = ifaces.get(IFACE_AG_TRANSPORT, {})
                 t_state = str(t_props.get("State", "idle"))
+                bt_name, bt_battery, bt_path = self._lookup_bt_info(addr)
+                if addr:
+                    self._last_bt_address = addr
+                if bt_path:
+                    self._last_bt_dev_path = bt_path
                 new_gw[path_str] = {
                     "address": addr,
-                    "name": self._lookup_bt_name(addr),
+                    "name": bt_name,
+                    "battery": bt_battery,
+                    "bt_path": bt_path,
                     "has_transport": IFACE_AG_TRANSPORT in ifaces,
                     "transport_state": t_state,
                 }
@@ -2489,9 +2852,16 @@ class TelephonyBackend(QObject):
             addr = str(props.get("Address", ""))
             t_props = interfaces.get(IFACE_AG_TRANSPORT, {})
             t_state = str(t_props.get("State", "idle"))
+            bt_name, bt_battery, bt_path = self._lookup_bt_info(addr)
+            if addr:
+                self._last_bt_address = addr
+            if bt_path:
+                self._last_bt_dev_path = bt_path
             self.gateways[path_str] = {
                 "address": addr,
-                "name": self._lookup_bt_name(addr),
+                "name": bt_name,
+                "battery": bt_battery,
+                "bt_path": bt_path,
                 "has_transport": IFACE_AG_TRANSPORT in interfaces,
                 "transport_state": t_state,
             }
@@ -2562,14 +2932,26 @@ class TelephonyBackend(QObject):
     def primary_gateway(self) -> str | None:
         if not self.gateways:
             return None
+        if self._selected_gateway and self._selected_gateway in self.gateways:
+            return self._selected_gateway
         return next(iter(self.gateways.keys()))
+
+    def set_selected_gateway(self, gw_path: str) -> None:
+        if gw_path in self.gateways and gw_path != self._selected_gateway:
+            self._selected_gateway = gw_path
+            new_t_state = self.gateways[gw_path].get("transport_state", "idle")
+            if new_t_state != self.transport_state:
+                self.transport_state = new_t_state
+                self.transport_state_changed.emit(self.transport_state)
+            self.gateways_changed.emit(dict(self.gateways))
+            self._handle_gateway_change_for_pbap()
 
     def dial(self, number: str) -> bool:
         gw = self.primary_gateway()
         if not gw:
             self.error_occurred.emit(tr("err_no_phone"))
             return False
-        clean = "".join(c for c in number.strip() if c in "0123456789+*#")
+        clean = sanitize_dial_number(number.strip())
         if not clean:
             return False
         try:
@@ -3264,8 +3646,8 @@ class SettingsDialog(QDialog):
         self._loading = False
 
         self.setWindowIcon(make_phone_icon())
-        self.setMinimumSize(460, 480)
-        self.resize(470, 560)
+        self.setMinimumSize(500, 500)
+        self.resize(520, 590)
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(14, 14, 14, 14)
@@ -3273,6 +3655,7 @@ class SettingsDialog(QDialog):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll_content = QWidget()
         layout = QVBoxLayout(scroll_content)
@@ -3371,6 +3754,21 @@ class SettingsDialog(QDialog):
         self.chk_autostart.toggled.connect(self._on_autostart_toggled)
         il.addWidget(self.chk_autostart)
 
+        self._shortcuts_portal_ok = GlobalShortcutsManager.is_portal_available()
+        self.chk_shortcuts = QCheckBox("")
+        self.chk_shortcuts.setStyleSheet("background: transparent;")
+        self.chk_shortcuts.setEnabled(self._shortcuts_portal_ok)
+        self.chk_shortcuts.toggled.connect(self._on_shortcuts_toggled)
+        il.addWidget(self.chk_shortcuts)
+
+        self.lbl_shortcuts_hint = QLabel("")
+        self.lbl_shortcuts_hint.setWordWrap(True)
+        self.lbl_shortcuts_hint.setStyleSheet(
+            "color: #9ca3af; font-size: 11px; background: transparent; margin-left: 22px;"
+        )
+        self.lbl_shortcuts_hint.setVisible(not self._shortcuts_portal_ok)
+        il.addWidget(self.lbl_shortcuts_hint)
+
         layout.addWidget(int_card)
 
         # --- Card 3: Dados do aplicativo ---
@@ -3443,6 +3841,10 @@ class SettingsDialog(QDialog):
         self.slider_volume.setValue(int(self._settings.get("ringtone_volume", 80)))
         self.chk_kdeconnect.setChecked(self._kdec_enabled)
         self.chk_autostart.setChecked(is_autostart_enabled())
+        self.chk_shortcuts.setChecked(
+            bool(self._settings.get("global_shortcuts_enabled", False))
+            and self._shortcuts_portal_ok
+        )
         self._loading = False
         self._update_ringtone_controls()
 
@@ -3463,6 +3865,9 @@ class SettingsDialog(QDialog):
         self.sec_integrations.setText(tr("settings_sec_integrations"))
         self.chk_kdeconnect.setText(tr("settings_kdec_enable"))
         self.chk_autostart.setText(tr("settings_autostart_enable"))
+        self.chk_shortcuts.setText(tr("settings_shortcuts_enable"))
+        self.chk_shortcuts.setToolTip(tr("settings_shortcuts_tooltip"))
+        self.lbl_shortcuts_hint.setText(tr("settings_shortcuts_unavail"))
         self.sec_data.setText(tr("settings_sec_data"))
         self.lbl_data_desc.setText(tr("settings_data_desc"))
         self.btn_clear_tmp.setText(tr("settings_btn_clear_tmp"))
@@ -3542,6 +3947,12 @@ class SettingsDialog(QDialog):
             return
         set_autostart_enabled(bool(checked))
 
+    def _on_shortcuts_toggled(self, checked: bool) -> None:
+        if self._loading:
+            return
+        self._settings["global_shortcuts_enabled"] = bool(checked)
+        self.settings_changed.emit(dict(self._settings))
+
     def _on_clear_tmp_clicked(self) -> None:
         self._player.stop()
         self.clear_temp_requested.emit()
@@ -3600,8 +4011,13 @@ class DialerWindow(QMainWindow):
         self._all_contacts: list[dict] = []
         self._all_history: list[dict] = []
         self._kdec_client = KDEConnectClient(getattr(backend, "bus", None))
+        self._kdec_devices: list[dict] = []
         self._kdec_device: dict | None = None
         self._kdec_enabled: bool = False
+        self._kdec_msg_gen: int = 0
+        self._missed_count: int = 0
+        self._updating_phone_combo: bool = False
+        self._updating_kdec_combo: bool = False
 
         self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}")
         self.setWindowIcon(make_phone_icon())
@@ -3632,6 +4048,12 @@ class DialerWindow(QMainWindow):
         )
         sl.addWidget(self.status_text)
 
+        self.btn_reconnect = QPushButton(tr("btn_reconnect"))
+        self.btn_reconnect.setObjectName("linkBtn")
+        self.btn_reconnect.clicked.connect(self._on_reconnect_clicked)
+        self.btn_reconnect.setVisible(False)
+        sl.addWidget(self.btn_reconnect)
+
         self.btn_bt = QPushButton(tr("btn_bluetooth"))
         self.btn_bt.setObjectName("linkBtn")
         self.btn_bt.clicked.connect(open_bluetooth_settings)
@@ -3652,6 +4074,27 @@ class DialerWindow(QMainWindow):
         sl.addWidget(self.btn_help)
 
         layout.addWidget(status_frame)
+
+        # Seletor de celular Bluetooth (só aparece quando há mais de 1 celular conectado)
+        self.phone_selector_frame = QFrame()
+        self.phone_selector_frame.setObjectName("card")
+        psl = QHBoxLayout(self.phone_selector_frame)
+        psl.setContentsMargins(10, 6, 10, 6)
+        psl.setSpacing(8)
+        self.lbl_phone_selector = QLabel(tr("phone_selector_label"))
+        self.lbl_phone_selector.setStyleSheet(
+            "color: #9ca3af; font-size: 12px; background: transparent;"
+        )
+        psl.addWidget(self.lbl_phone_selector)
+        self.combo_phone = QComboBox()
+        self.combo_phone.setStyleSheet(
+            "QComboBox { background-color: #14171c; border: 1px solid #323846; border-radius: 8px; padding: 4px 8px; color: #ffffff; }"
+            "QComboBox QAbstractItemView { background-color: #1b1e24; color: #eff1f5; selection-background-color: #1e3a5f; }"
+        )
+        self.combo_phone.currentIndexChanged.connect(self._on_phone_selected)
+        psl.addWidget(self.combo_phone, 1)
+        self.phone_selector_frame.setVisible(False)
+        layout.addWidget(self.phone_selector_frame)
 
         # Banner de atualização do GitHub (só aparece quando há atualização ou após atualizar)
         self.update_frame = QFrame()
@@ -3710,6 +4153,7 @@ class DialerWindow(QMainWindow):
         self.number_input.setPlaceholderText(tr("placeholder_number"))
         self.number_input.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.number_input.returnPressed.connect(self._on_call_clicked)
+        self.number_input.textEdited.connect(self._on_number_edited)
         input_row.addWidget(self.number_input)
 
         self.btn_back = QPushButton()
@@ -3853,8 +4297,11 @@ class DialerWindow(QMainWindow):
 
         kdec_card = QFrame()
         kdec_card.setObjectName("card")
-        kcl = QHBoxLayout(kdec_card)
-        kcl.setContentsMargins(12, 10, 10, 10)
+        kcl_outer = QVBoxLayout(kdec_card)
+        kcl_outer.setContentsMargins(12, 10, 10, 10)
+        kcl_outer.setSpacing(6)
+
+        kcl = QHBoxLayout()
         kcl.setSpacing(8)
 
         kdec_info = QVBoxLayout()
@@ -3877,30 +4324,54 @@ class DialerWindow(QMainWindow):
         self.btn_kdec_refresh.setObjectName("linkBtn")
         self.btn_kdec_refresh.clicked.connect(self.refresh_kdeconnect)
         kcl.addWidget(self.btn_kdec_refresh)
+        kcl_outer.addLayout(kcl)
+
+        self.kdec_dev_row = QWidget()
+        kdr = QHBoxLayout(self.kdec_dev_row)
+        kdr.setContentsMargins(0, 2, 0, 0)
+        kdr.setSpacing(6)
+        self.lbl_kdec_device = QLabel(tr("kdec_device_label"))
+        self.lbl_kdec_device.setStyleSheet("color: #9ca3af; font-size: 12px; background: transparent;")
+        kdr.addWidget(self.lbl_kdec_device)
+        self.kdec_device_combo = QComboBox()
+        self.kdec_device_combo.setStyleSheet(
+            "QComboBox { background-color: #14171c; border: 1px solid #323846; border-radius: 8px; padding: 4px 8px; color: #ffffff; }"
+            "QComboBox QAbstractItemView { background-color: #1b1e24; color: #eff1f5; selection-background-color: #1e3a5f; }"
+        )
+        self.kdec_device_combo.currentIndexChanged.connect(self._on_kdec_device_selected)
+        kdr.addWidget(self.kdec_device_combo, 1)
+        self.kdec_dev_row.setVisible(False)
+        kcl_outer.addWidget(self.kdec_dev_row)
+
         kl.addWidget(kdec_card)
 
         kdec_grid = QGridLayout()
         kdec_grid.setSpacing(8)
 
         self.btn_kdec_sms = QPushButton(tr("kdec_btn_sms"))
-        self.btn_kdec_sms.setMinimumHeight(46)
+        self.btn_kdec_sms.setMinimumHeight(44)
         self.btn_kdec_sms.clicked.connect(self._on_kdec_sms)
         kdec_grid.addWidget(self.btn_kdec_sms, 0, 0)
 
         self.btn_kdec_ring = QPushButton(tr("kdec_btn_ring"))
-        self.btn_kdec_ring.setMinimumHeight(46)
+        self.btn_kdec_ring.setMinimumHeight(44)
         self.btn_kdec_ring.clicked.connect(self._on_kdec_ring)
         kdec_grid.addWidget(self.btn_kdec_ring, 0, 1)
 
         self.btn_kdec_file = QPushButton(tr("kdec_btn_file"))
-        self.btn_kdec_file.setMinimumHeight(46)
+        self.btn_kdec_file.setMinimumHeight(44)
         self.btn_kdec_file.clicked.connect(self._on_kdec_file)
         kdec_grid.addWidget(self.btn_kdec_file, 1, 0)
 
         self.btn_kdec_ping = QPushButton(tr("kdec_btn_ping"))
-        self.btn_kdec_ping.setMinimumHeight(46)
+        self.btn_kdec_ping.setMinimumHeight(44)
         self.btn_kdec_ping.clicked.connect(self._on_kdec_ping)
         kdec_grid.addWidget(self.btn_kdec_ping, 1, 1)
+
+        self.btn_kdec_text = QPushButton(tr("kdec_btn_text"))
+        self.btn_kdec_text.setMinimumHeight(42)
+        self.btn_kdec_text.clicked.connect(self._on_kdec_text)
+        kdec_grid.addWidget(self.btn_kdec_text, 2, 0, 1, 2)
         kl.addLayout(kdec_grid)
 
         self.btn_kdec_app = QPushButton(tr("kdec_btn_app"))
@@ -3943,37 +4414,82 @@ class DialerWindow(QMainWindow):
 
     def refresh_kdeconnect(self) -> None:
         self.kdec_feedback.setVisible(False)
+        action_btns = (
+            self.btn_kdec_sms,
+            self.btn_kdec_ring,
+            self.btn_kdec_file,
+            self.btn_kdec_ping,
+            self.btn_kdec_text,
+        )
         if not self._kdec_client.is_running():
+            self._kdec_devices = []
             self._kdec_device = None
+            self.kdec_dev_row.setVisible(False)
             self.kdec_name_label.setText(tr("kdec_title_none"))
             self.kdec_sub_label.setText(tr("kdec_sub_missing"))
-            for b in (self.btn_kdec_sms, self.btn_kdec_ring, self.btn_kdec_file, self.btn_kdec_ping):
+            for b in action_btns:
                 b.setEnabled(False)
             return
 
-        dev = self._kdec_client.get_primary_device()
-        self._kdec_device = dev
-        if dev:
-            self.kdec_name_label.setText(dev["name"])
-            if dev.get("charge") is not None:
-                key = "kdec_battery_charging" if dev.get("charging") else "kdec_battery"
-                self.kdec_sub_label.setText(tr(key, pct=dev["charge"]))
-            else:
-                self.kdec_sub_label.setText(tr("kdec_battery_unknown"))
-            for b in (self.btn_kdec_sms, self.btn_kdec_ring, self.btn_kdec_file, self.btn_kdec_ping):
-                b.setEnabled(True)
+        devs = self._kdec_client.list_devices()
+        self._kdec_devices = devs
+        prev_id = self._kdec_device["id"] if self._kdec_device else None
+        self._updating_kdec_combo = True
+        self.kdec_device_combo.clear()
+        chosen_idx = 0
+        for idx, d in enumerate(devs):
+            self.kdec_device_combo.addItem(d["name"], d["id"])
+            if d["id"] == prev_id:
+                chosen_idx = idx
+        self.kdec_dev_row.setVisible(len(devs) > 1)
+        if devs:
+            self.kdec_device_combo.setCurrentIndex(chosen_idx)
+        self._updating_kdec_combo = False
+
+        if devs:
+            self._apply_kdec_device(devs[chosen_idx])
         else:
+            self._kdec_device = None
             self.kdec_name_label.setText(tr("kdec_title_none"))
             self.kdec_sub_label.setText(tr("kdec_sub_offline"))
-            for b in (self.btn_kdec_sms, self.btn_kdec_ring, self.btn_kdec_file, self.btn_kdec_ping):
+            for b in action_btns:
                 b.setEnabled(False)
 
+    def _apply_kdec_device(self, dev: dict) -> None:
+        self._kdec_device = dev
+        self.kdec_name_label.setText(dev["name"])
+        if dev.get("charge") is not None:
+            key = "kdec_battery_charging" if dev.get("charging") else "kdec_battery"
+            self.kdec_sub_label.setText(tr(key, pct=dev["charge"]))
+        else:
+            self.kdec_sub_label.setText(tr("kdec_battery_unknown"))
+        for b in (
+            self.btn_kdec_sms,
+            self.btn_kdec_ring,
+            self.btn_kdec_file,
+            self.btn_kdec_ping,
+            self.btn_kdec_text,
+        ):
+            b.setEnabled(True)
+
+    def _on_kdec_device_selected(self, idx: int) -> None:
+        if self._updating_kdec_combo or idx < 0 or idx >= len(self._kdec_devices):
+            return
+        self._apply_kdec_device(self._kdec_devices[idx])
+
     def _show_kdec_msg(self, text: str, is_error: bool = False) -> None:
+        self._kdec_msg_gen += 1
+        gen = self._kdec_msg_gen
         self.kdec_feedback.setStyleSheet(
             "color: #fca5a5; font-size: 12px;" if is_error else "color: #86efac; font-size: 12px;"
         )
         self.kdec_feedback.setText(text)
         self.kdec_feedback.setVisible(True)
+        QTimer.singleShot(5000, lambda: self._clear_kdec_msg_if(gen))
+
+    def _clear_kdec_msg_if(self, gen: int) -> None:
+        if gen == self._kdec_msg_gen:
+            self.kdec_feedback.setVisible(False)
 
     def _on_kdec_sms(self) -> None:
         dev_id = self._kdec_device["id"] if self._kdec_device else ""
@@ -4000,23 +4516,49 @@ class DialerWindow(QMainWindow):
     def _on_kdec_file(self) -> None:
         if not self._kdec_device:
             return
-        file_path, _ = QFileDialog.getOpenFileName(
+        file_paths, _ = QFileDialog.getOpenFileNames(
             self, tr("kdec_file_dialog"), str(Path.home())
         )
-        if not file_path:
+        if not file_paths:
             return
         try:
-            self._kdec_client.share_file(self._kdec_device["id"], file_path)
-            self._show_kdec_msg(
-                tr("kdec_msg_file", fname=os.path.basename(file_path), name=self._kdec_device["name"])
-            )
+            count = self._kdec_client.share_files(self._kdec_device["id"], file_paths)
+            if count == 1:
+                self._show_kdec_msg(
+                    tr("kdec_msg_file", fname=os.path.basename(file_paths[0]), name=self._kdec_device["name"])
+                )
+            elif count > 1:
+                self._show_kdec_msg(
+                    tr("kdec_msg_files", count=count, name=self._kdec_device["name"])
+                )
+        except Exception as e:
+            self._show_kdec_msg(tr("kdec_msg_err", err=e), is_error=True)
+
+    def _on_kdec_text(self) -> None:
+        if not self._kdec_device:
+            return
+        clip = QApplication.clipboard().text().strip() if QApplication.clipboard() else ""
+        text, ok = QInputDialog.getText(
+            self,
+            tr("kdec_text_dialog_title"),
+            tr("kdec_text_dialog_prompt"),
+            QLineEdit.EchoMode.Normal,
+            clip,
+        )
+        if not ok or not text.strip():
+            return
+        try:
+            self._kdec_client.share_text(self._kdec_device["id"], text.strip())
+            self._show_kdec_msg(tr("kdec_msg_text", name=self._kdec_device["name"]))
         except Exception as e:
             self._show_kdec_msg(tr("kdec_msg_err", err=e), is_error=True)
 
     def retranslate_ui(self) -> None:
+        self.btn_reconnect.setText(tr("btn_reconnect"))
         self.btn_bt.setText(tr("btn_bluetooth"))
         self.btn_settings.setToolTip(tr("btn_settings_tooltip"))
         self.btn_help.setToolTip(tr("btn_help_tooltip"))
+        self.lbl_phone_selector.setText(tr("phone_selector_label"))
         self.btn_update.setText(tr("btn_update"))
         self.btn_restart.setText(tr("btn_restart"))
         self.number_input.setPlaceholderText(tr("placeholder_number"))
@@ -4027,15 +4569,17 @@ class DialerWindow(QMainWindow):
         self.btn_hangup.setText(tr("btn_hangup"))
         self.tabs.setTabText(0, tr("tab_dialer"))
         self.tabs.setTabText(1, tr("tab_contacts"))
-        self.tabs.setTabText(2, tr("tab_recents"))
+        self._update_recents_tab_title()
         kdec_idx = self.tabs.indexOf(self.kdec_tab)
         if kdec_idx != -1:
             self.tabs.setTabText(kdec_idx, tr("tab_kdeconnect"))
+        self.lbl_kdec_device.setText(tr("kdec_device_label"))
         self.btn_kdec_refresh.setText(tr("btn_refresh"))
         self.btn_kdec_sms.setText(tr("kdec_btn_sms"))
         self.btn_kdec_ring.setText(tr("kdec_btn_ring"))
         self.btn_kdec_file.setText(tr("kdec_btn_file"))
         self.btn_kdec_ping.setText(tr("kdec_btn_ping"))
+        self.btn_kdec_text.setText(tr("kdec_btn_text"))
         self.btn_kdec_app.setText(tr("kdec_btn_app"))
         self.btn_kdec_disable.setText(tr("kdec_btn_disable"))
         if self._kdec_enabled:
@@ -4097,7 +4641,31 @@ class DialerWindow(QMainWindow):
         self.btn_update.setText(tr("btn_update"))
         self.show_error(msg)
 
+    def _update_recents_tab_title(self) -> None:
+        if self._missed_count > 0:
+            self.tabs.setTabText(2, tr("tab_recents_badge", count=self._missed_count))
+        else:
+            self.tabs.setTabText(2, tr("tab_recents"))
+
+    def record_missed_call(self, caller: str, number: str) -> None:
+        """Incrementa contador de chamadas perdidas em RAM e exibe na aba Recentes até ser vista."""
+        if self.tabs.currentIndex() != 2 or not self.isVisible():
+            self._missed_count += 1
+            self._update_recents_tab_title()
+        now_str = datetime.now().strftime("%d/%m %H:%M")
+        entry = {
+            "name": caller if caller != number else "",
+            "number": number,
+            "direction": "Perdida",
+            "time": now_str,
+        }
+        updated = [entry] + list(self._all_history)
+        self.update_history(updated, tr("history_loaded", count=len(updated)))
+
     def _on_tab_changed(self, idx: int) -> None:
+        if idx == 2 and self._missed_count > 0:
+            self._missed_count = 0
+            self._update_recents_tab_title()
         if idx in (1, 2) and self.backend.primary_gateway():
             if not self._all_contacts and not self._all_history:
                 self.backend.sync_phonebook(force=False)
@@ -4197,6 +4765,27 @@ class DialerWindow(QMainWindow):
         if num:
             self.backend.dial(str(num))
 
+    def _on_number_edited(self, text: str) -> None:
+        cleaned = sanitize_dial_number(text)
+        if cleaned != text:
+            pos = self.number_input.cursorPosition()
+            removed = len(text[:pos]) - len(sanitize_dial_number(text[:pos]))
+            self.number_input.blockSignals(True)
+            self.number_input.setText(cleaned)
+            self.number_input.setCursorPosition(max(0, pos - removed))
+            self.number_input.blockSignals(False)
+
+    def _on_phone_selected(self, idx: int) -> None:
+        if self._updating_phone_combo or idx < 0:
+            return
+        gw_path = self.combo_phone.itemData(idx)
+        if gw_path:
+            self.backend.set_selected_gateway(str(gw_path))
+
+    def _on_reconnect_clicked(self) -> None:
+        self.status_text.setText(tr("status_reconnecting"))
+        self.backend.reconnect_last_device()
+
     def _on_digit(self, ch: str) -> None:
         self.number_input.insert(ch)
         if self.backend.calls:
@@ -4214,13 +4803,29 @@ class DialerWindow(QMainWindow):
             self.backend.dial(num)
 
     def update_gateways(self, gateways: dict) -> None:
+        self._updating_phone_combo = True
+        self.combo_phone.clear()
+        primary = self.backend.primary_gateway()
+        chosen_idx = 0
+        for idx, (gw_path, gw_info) in enumerate(gateways.items()):
+            gw_name = gw_info.get("name") or gw_info.get("address") or tr("bt_phone_default")
+            self.combo_phone.addItem(gw_name, gw_path)
+            if gw_path == primary:
+                chosen_idx = idx
+        self.phone_selector_frame.setVisible(len(gateways) > 1)
         if gateways:
-            first = next(iter(gateways.values()))
-            name = first.get("name") or first.get("address") or tr("bt_phone_default")
+            self.combo_phone.setCurrentIndex(chosen_idx)
+        self._updating_phone_combo = False
+
+        if gateways and primary and primary in gateways:
+            active_gw = gateways[primary]
+            name = active_gw.get("name") or active_gw.get("address") or tr("bt_phone_default")
+            battery = active_gw.get("battery")
             self.status_dot.setStyleSheet(
                 "color: #22c55e; font-size: 14px; background: transparent;"
             )
-            self.status_text.setText(tr("status_connected", name=name))
+            self.status_text.setText(format_status_connected(name, battery))
+            self.btn_reconnect.setVisible(False)
             self.btn_call.setEnabled(True)
             self.btn_sync_contacts.setEnabled(True)
             self.btn_sync_history.setEnabled(True)
@@ -4230,6 +4835,7 @@ class DialerWindow(QMainWindow):
                 "color: #f59e0b; font-size: 14px; background: transparent;"
             )
             self.status_text.setText(tr("status_connect_prompt"))
+            self.btn_reconnect.setVisible(self.backend.can_reconnect())
             self.btn_call.setEnabled(False)
             self.btn_sync_contacts.setEnabled(False)
             self.btn_sync_history.setEnabled(False)
@@ -4297,6 +4903,11 @@ class BTPhoneApp:
         self.backend.error_occurred.connect(self.dialer.show_error)
 
         self.ringtone_player = RingtonePlayer(self.app)
+        self.shortcuts_mgr = GlobalShortcutsManager(self.backend.bus, self.app)
+        self.shortcuts_mgr.answer_triggered.connect(self._on_shortcut_answer)
+        self.shortcuts_mgr.reject_triggered.connect(self._on_shortcut_reject)
+        if bool(self.settings.get("global_shortcuts_enabled", False)):
+            self.shortcuts_mgr.set_enabled(True)
 
         self.dialer.update_requested.connect(self._start_update_download)
         self.dialer.restart_requested.connect(self.restart_app)
@@ -4357,6 +4968,10 @@ class BTPhoneApp:
         self.act_refresh.triggered.connect(lambda: self.backend.refresh_all(True))
         menu.addAction(self.act_refresh)
 
+        self.act_reconnect = QAction(tr("tray_reconnect"), menu)
+        self.act_reconnect.triggered.connect(self.backend.reconnect_last_device)
+        menu.addAction(self.act_reconnect)
+
         self.act_check_upd = QAction(tr("tray_check_updates"), menu)
         self.act_check_upd.triggered.connect(lambda: self.check_for_updates(manual=True))
         menu.addAction(self.act_check_upd)
@@ -4410,6 +5025,7 @@ class BTPhoneApp:
         self.act_open.setText(tr("tray_open"))
         self.act_bt.setText(tr("tray_bt_settings"))
         self.act_refresh.setText(tr("tray_refresh_conn"))
+        self.act_reconnect.setText(tr("tray_reconnect"))
         self.act_check_upd.setText(tr("tray_check_updates"))
         self.act_settings.setText(tr("tray_settings"))
         self.act_help.setText(tr("tray_help"))
@@ -4433,6 +5049,24 @@ class BTPhoneApp:
     def _on_settings_changed(self, new_settings: dict) -> None:
         self.settings.update(new_settings)
         save_settings(self.settings)
+        self.shortcuts_mgr.set_enabled(
+            bool(self.settings.get("global_shortcuts_enabled", False))
+        )
+
+    def _on_shortcut_answer(self) -> None:
+        for c_path, c_info in self.backend.calls.items():
+            if c_info.get("state") in ("incoming", "waiting"):
+                self.backend.answer(c_path)
+                return
+
+    def _on_shortcut_reject(self) -> None:
+        if not self.backend.calls:
+            return
+        for c_path, c_info in self.backend.calls.items():
+            if c_info.get("state") in ("incoming", "waiting"):
+                self.backend.hangup(c_path)
+                return
+        self.backend.hangup_all()
 
     def _on_clear_temp_files(self) -> None:
         self.ringtone_player.stop()
@@ -4449,6 +5083,7 @@ class BTPhoneApp:
         self.ringtone_player.stop()
         removed = reset_settings_data()
         self.settings = dict(DEFAULT_SETTINGS)
+        self.shortcuts_mgr.set_enabled(False)
         set_language(detect_language(sys.argv[1:]))
         self._kdeconnect_enabled = KDEConnectClient(self.backend.bus).is_running()
         self.act_kdec_toggle.setChecked(self._kdeconnect_enabled)
@@ -4623,9 +5258,10 @@ class BTPhoneApp:
 
     def _on_gateways_changed(self, gateways: dict) -> None:
         self.dialer.update_gateways(gateways)
-        if gateways:
-            first = next(iter(gateways.values()))
-            name = first.get("name") or first.get("address")
+        primary = self.backend.primary_gateway()
+        if gateways and primary and primary in gateways:
+            active_gw = gateways[primary]
+            name = active_gw.get("name") or active_gw.get("address")
             self.tray.setIcon(make_phone_icon("#1e88e5", "#22c55e"))
             self.tray.setToolTip(tr("tray_connected", app=APP_NAME, name=name))
         else:
@@ -4661,7 +5297,10 @@ class BTPhoneApp:
                         tr("notif_missed_title"),
                         tr("notif_missed_body", caller=caller),
                         urgency=1,
+                        resident=True,
+                        icon="call-missed",
                     )
+                    self.dialer.record_missed_call(caller, num)
         for path in list(self._ever_active_calls):
             if path not in calls:
                 self._ever_active_calls.discard(path)
@@ -4700,6 +5339,7 @@ class BTPhoneApp:
 
     def quit_app(self) -> None:
         self.ringtone_player.stop()
+        self.shortcuts_mgr.close()
         self.dialer.force_quit = True
         self.tray.hide()
         self.app.quit()
