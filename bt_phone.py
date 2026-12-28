@@ -11,6 +11,7 @@ import hmac
 import json
 import math
 import os
+import platform
 import quopri
 import re
 import shutil
@@ -20,8 +21,10 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 import wave
+import webbrowser
 from datetime import datetime
 from pathlib import Path
 
@@ -47,6 +50,7 @@ from PyQt6.QtWidgets import (
     QMainWindow,
     QMenu,
     QMessageBox,
+    QPlainTextEdit,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -58,7 +62,7 @@ from PyQt6.QtWidgets import (
 )
 
 APP_NAME = "BT Phone"
-APP_VERSION = "1.7.1"
+APP_VERSION = "1.8.0"
 SETTINGS_DIR = Path.home() / ".config" / "bt-phone"
 SETTINGS_FILE = SETTINGS_DIR / "settings.json"
 LEGACY_DATA_DIR = Path.home() / ".local" / "share" / "bt-phone"
@@ -74,6 +78,7 @@ DEFAULT_SETTINGS: dict = {
     "kdeconnect_enabled": None,  # None = auto-detect if running
     "language": "",  # "" = auto-detect from system locale
     "global_shortcuts_enabled": False,  # Opt-in XDG GlobalShortcuts (Wayland)
+    "auto_check_updates": True,
 }
 GITHUB_REPO = "RixusDev/bt-phone"
 GITHUB_API_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
@@ -258,6 +263,23 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "settings_sec_integrations": "Integrações",
         "settings_kdec_enable": "Ativar aba KDE Connect (SMS, bateria e arquivos)",
         "settings_autostart_enable": "Iniciar minimizado na bandeja ao ligar o PC",
+        "settings_auto_updates": "Verificar atualizações automaticamente no GitHub",
+        "settings_audio_filter": "Áudio (*.wav *.ogg *.mp3 *.flac *.m4a *.opus);;Todos os arquivos (*)",
+        "btn_whats_new": "Novidades",
+        "whats_new_title": "{app} — Novidades da {tag}",
+        "whats_new_open_gh": "Abrir no GitHub",
+        "whats_new_empty": "Nenhuma nota de lançamento disponível.",
+        "err_no_write_perm": "Sem permissão de escrita em {path}. Mova o aplicativo para uma pasta do seu usuário (ex.: ~/AppImages).",
+        "err_py_syntax": "Arquivo Python baixado está corrompido (erro de sintaxe).",
+        "restart_call_title": "Chamada em andamento",
+        "restart_call_body": "Há uma ligação ativa agora. Reiniciar o BT Phone pode interromper o controle da chamada no PC.\n\nDeseja reiniciar mesmo assim?",
+        "tray_dnd": "Não perturbe (pausar popup e toque)",
+        "tray_dnd_tooltip": "{app} — Não perturbe ativo",
+        "notif_act_answer": "Atender",
+        "notif_act_reject": "Recusar",
+        "notif_act_callback": "Retornar ligação",
+        "btn_yes": "Sim",
+        "btn_no": "Não",
         "settings_shortcuts_enable": "Atalhos globais Wayland (Ctrl+Alt+A / Ctrl+Alt+R)",
         "settings_shortcuts_tooltip": "Ctrl+Alt+A: Atender ligação recebida • Ctrl+Alt+R: Recusar ou desligar",
         "settings_shortcuts_unavail": "Portal XDG GlobalShortcuts indisponível neste compositor/desktop.",
@@ -288,7 +310,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "diag_shortcuts_fix": "No KDE Plasma Wayland, verifique se xdg-desktop-portal-kde está instalado.",
         "shortcut_answer_desc": "Atender ligação recebida no BT Phone",
         "shortcut_reject_desc": "Recusar ou desligar ligação no BT Phone",
-        "status_connected_bat": "Conectado: {name} • 🔋 {pct}%",
+        "status_connected_bat": "{name} • 🔋 {pct}%",
         "status_reconnecting": "Reconectando ao celular...",
         "btn_reconnect": "Reconectar",
         "tray_reconnect": "Reconectar celular Bluetooth",
@@ -522,6 +544,23 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "settings_sec_integrations": "Integrations",
         "settings_kdec_enable": "Enable KDE Connect tab (SMS, battery & files)",
         "settings_autostart_enable": "Start minimized in system tray on login",
+        "settings_auto_updates": "Automatically check for updates on GitHub",
+        "settings_audio_filter": "Audio (*.wav *.ogg *.mp3 *.flac *.m4a *.opus);;All Files (*)",
+        "btn_whats_new": "What's new",
+        "whats_new_title": "{app} — What's new in {tag}",
+        "whats_new_open_gh": "Open on GitHub",
+        "whats_new_empty": "No release notes provided.",
+        "err_no_write_perm": "No write permission in {path}. Move the app to a user-writable folder (e.g. ~/AppImages).",
+        "err_py_syntax": "Downloaded Python file is corrupted (syntax error).",
+        "restart_call_title": "Call in progress",
+        "restart_call_body": "There is an active call right now. Restarting BT Phone may interrupt call controls on your PC.\n\nRestart anyway?",
+        "tray_dnd": "Do Not Disturb (pause popup & ringtone)",
+        "tray_dnd_tooltip": "{app} — Do Not Disturb active",
+        "notif_act_answer": "Answer",
+        "notif_act_reject": "Reject",
+        "notif_act_callback": "Call back",
+        "btn_yes": "Yes",
+        "btn_no": "No",
         "settings_shortcuts_enable": "Global Wayland shortcuts (Ctrl+Alt+A / Ctrl+Alt+R)",
         "settings_shortcuts_tooltip": "Ctrl+Alt+A: Answer incoming call • Ctrl+Alt+R: Reject or hang up",
         "settings_shortcuts_unavail": "XDG GlobalShortcuts portal is unavailable on this compositor/desktop.",
@@ -552,7 +591,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "diag_shortcuts_fix": "On KDE Plasma Wayland, make sure xdg-desktop-portal-kde is installed.",
         "shortcut_answer_desc": "Answer incoming call in BT Phone",
         "shortcut_reject_desc": "Reject or hang up call in BT Phone",
-        "status_connected_bat": "Connected: {name} • 🔋 {pct}%",
+        "status_connected_bat": "{name} • 🔋 {pct}%",
         "status_reconnecting": "Reconnecting to phone...",
         "btn_reconnect": "Reconnect",
         "tray_reconnect": "Reconnect Bluetooth phone",
@@ -785,6 +824,23 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "settings_sec_integrations": "Integraciones y Sistema",
         "settings_kdec_enable": "Activar pestaña KDE Connect (SMS, batería y archivos)",
         "settings_autostart_enable": "Iniciar minimizado en la bandeja al encender el PC",
+        "settings_auto_updates": "Buscar actualizaciones automáticamente en GitHub",
+        "settings_audio_filter": "Audio (*.wav *.ogg *.mp3 *.flac *.m4a *.opus);;Todos los archivos (*)",
+        "btn_whats_new": "Novedades",
+        "whats_new_title": "{app} — Novedades de {tag}",
+        "whats_new_open_gh": "Abrir en GitHub",
+        "whats_new_empty": "No se proporcionaron notas de la versión.",
+        "err_no_write_perm": "Sin permiso de escritura en {path}. Mueve la app a una carpeta de tu usuario (ej. ~/AppImages).",
+        "err_py_syntax": "El archivo Python descargado está dañado (error de sintaxis).",
+        "restart_call_title": "Llamada en curso",
+        "restart_call_body": "Hay una llamada activa ahora. Reiniciar BT Phone puede interrumpir el control de la llamada en el PC.\n\n¿Reiniciar de todos modos?",
+        "tray_dnd": "No molestar (pausar popup y tono)",
+        "tray_dnd_tooltip": "{app} — No molestar activo",
+        "notif_act_answer": "Contestar",
+        "notif_act_reject": "Rechazar",
+        "notif_act_callback": "Devolver llamada",
+        "btn_yes": "Sí",
+        "btn_no": "No",
         "settings_shortcuts_enable": "Atajos globales Wayland (Ctrl+Alt+A / Ctrl+Alt+R)",
         "settings_shortcuts_tooltip": "Ctrl+Alt+A: Contestar llamada entrante • Ctrl+Alt+R: Rechazar o colgar",
         "settings_shortcuts_unavail": "El portal XDG GlobalShortcuts no está disponible en este compositor/escritorio.",
@@ -815,7 +871,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "diag_shortcuts_fix": "En KDE Plasma Wayland, verifica que xdg-desktop-portal-kde esté instalado.",
         "shortcut_answer_desc": "Contestar llamada entrante en BT Phone",
         "shortcut_reject_desc": "Rechazar o colgar llamada en BT Phone",
-        "status_connected_bat": "Conectado: {name} • 🔋 {pct}%",
+        "status_connected_bat": "{name} • 🔋 {pct}%",
         "status_reconnecting": "Reconectando al teléfono...",
         "btn_reconnect": "Reconectar",
         "tray_reconnect": "Reconectar teléfono Bluetooth",
@@ -1592,43 +1648,106 @@ def parse_sha256_text(text: str, expected_filename: str = "") -> str:
     return fallback
 
 
+def normalize_arch_name(arch: str | None = None) -> str:
+    """Normaliza nomes de arquitetura (amd64->x86_64, arm64->aarch64)."""
+    raw = (arch or platform.machine() or "").strip().lower()
+    if raw in ("amd64", "x86_64", "x64"):
+        return "x86_64"
+    if raw in ("arm64", "aarch64"):
+        return "aarch64"
+    return raw
+
+
+def select_release_assets(
+    assets: list[dict], arch: str | None = None
+) -> tuple[str, str]:
+    """Escolhe (appimage_url, sha256_url) compatível com a arquitetura atual."""
+    target_arch = normalize_arch_name(arch)
+    other_arches = {"x86_64", "aarch64", "armhf", "armv7l", "i686"} - {target_arch}
+
+    appimage_url = ""
+    appimage_name = ""
+    fallback_url = ""
+    fallback_name = ""
+    sha_by_name: dict[str, str] = {}
+    fallback_sha = ""
+
+    for asset in assets or []:
+        name = str(asset.get("name") or "")
+        low = name.lower()
+        url = str(asset.get("browser_download_url") or "")
+        if not url:
+            continue
+        if low.endswith(".appimage"):
+            if target_arch and target_arch in low:
+                appimage_url = url
+                appimage_name = name
+            elif not any(a in low for a in other_arches) and not fallback_url:
+                fallback_url = url
+                fallback_name = name
+        elif low.endswith(".sha256") or "sha256" in low:
+            sha_by_name[low] = url
+            if not fallback_sha:
+                fallback_sha = url
+
+    chosen_url = appimage_url or fallback_url
+    chosen_name = appimage_name or fallback_name
+    chosen_sha = ""
+    if chosen_name:
+        chosen_sha = sha_by_name.get(f"{chosen_name.lower()}.sha256", "")
+    if not chosen_sha and target_arch:
+        for k, u in sha_by_name.items():
+            if target_arch in k:
+                chosen_sha = u
+                break
+    if not chosen_sha:
+        chosen_sha = fallback_sha
+    return (chosen_url, chosen_sha)
+
+
 class UpdateCheckerThread(QThread):
     """Verifica no GitHub se existe uma release mais recente que APP_VERSION."""
 
-    update_available = pyqtSignal(str, str, str, str)  # (tag, download_url, sha256_url, html_url)
+    update_available = pyqtSignal(str, str, str, str, str)  # (tag, dl_url, sha_url, html_url, body)
     up_to_date = pyqtSignal(str)
     check_failed = pyqtSignal(str)
+    etag_received = pyqtSignal(str)
+
+    def __init__(self, parent=None, etag: str = ""):
+        super().__init__(parent)
+        self._etag = etag
 
     def run(self) -> None:
         try:
-            req = urllib.request.Request(
-                GITHUB_API_LATEST,
-                headers={
-                    "Accept": "application/vnd.github+json",
-                    "User-Agent": f"BT-Phone/{APP_VERSION}",
-                },
-            )
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            headers = {
+                "Accept": "application/vnd.github+json",
+                "User-Agent": f"BT-Phone/{APP_VERSION}",
+            }
+            if self._etag:
+                headers["If-None-Match"] = self._etag
+            req = urllib.request.Request(GITHUB_API_LATEST, headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    new_etag = resp.headers.get("ETag") or ""
+                    if new_etag:
+                        self.etag_received.emit(new_etag)
+                    data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            except urllib.error.HTTPError as he:
+                if he.code == 304:
+                    self.up_to_date.emit(APP_VERSION)
+                    return
+                raise
 
             tag = str(data.get("tag_name") or "").strip()
             html_url = str(data.get("html_url") or f"https://github.com/{GITHUB_REPO}/releases")
+            body = str(data.get("body") or "").strip()
             if not tag:
                 self.up_to_date.emit(APP_VERSION)
                 return
 
             if parse_version(tag) > parse_version(APP_VERSION):
-                download_url = ""
-                sha256_url = ""
-                for asset in data.get("assets") or []:
-                    name = str(asset.get("name") or "")
-                    low = name.lower()
-                    url = str(asset.get("browser_download_url") or "")
-                    if low.endswith(".appimage"):
-                        download_url = url
-                    elif low.endswith(".sha256") or "sha256" in low:
-                        sha256_url = url
-                self.update_available.emit(tag, download_url, sha256_url, html_url)
+                download_url, sha256_url = select_release_assets(data.get("assets") or [])
+                self.update_available.emit(tag, download_url, sha256_url, html_url, body)
             else:
                 self.up_to_date.emit(APP_VERSION)
         except Exception as e:
@@ -1668,6 +1787,8 @@ class UpdateDownloaderThread(QThread):
                 url = self.download_url
                 expect_elf = True
                 expected_name = os.path.basename(url.split("?", 1)[0])
+                if not os.access(target.parent, os.W_OK):
+                    raise RuntimeError(tr("err_no_write_perm", path=str(target.parent)))
                 expected_sha = self._fetch_expected_sha256(expected_name)
                 if not expected_sha:
                     raise RuntimeError(tr("err_sha_missing"))
@@ -1676,6 +1797,8 @@ class UpdateDownloaderThread(QThread):
                 url = f"https://raw.githubusercontent.com/{GITHUB_REPO}/{self.tag_name}/bt_phone.py"
                 expect_elf = False
                 expected_sha = ""
+                if not os.access(target.parent, os.W_OK):
+                    raise RuntimeError(tr("err_no_write_perm", path=str(target.parent)))
 
             tmp_target = target.with_name(target.name + ".update.tmp")
             req = urllib.request.Request(
@@ -1708,6 +1831,11 @@ class UpdateDownloaderThread(QThread):
             else:
                 if tmp_target.stat().st_size < 1000:
                     raise RuntimeError(tr("err_py_incomplete"))
+                try:
+                    py_src = tmp_target.read_text(encoding="utf-8")
+                    compile(py_src, str(target), "exec")
+                except Exception:
+                    raise RuntimeError(tr("err_py_syntax"))
 
             os.chmod(tmp_target, 0o755)
             os.replace(tmp_target, target)
@@ -2064,8 +2192,9 @@ def send_desktop_notification(
     resident: bool = False,
     icon: str = "call-start",
     timeout_ms: int | None = None,
-) -> None:
-    """Envia notificação nativa do desktop via org.freedesktop.Notifications."""
+    actions: list[tuple[str, str]] | None = None,
+) -> int:
+    """Envia notificação nativa do desktop via org.freedesktop.Notifications e retorna o ID."""
     try:
         bus = dbus.SessionBus()
         obj = bus.get_object(
@@ -2080,18 +2209,54 @@ def send_desktop_notification(
             expire = 0 if resident else (15000 if urgency == 2 else 5000)
         else:
             expire = int(timeout_ms)
-        iface.Notify(
+        flat_actions: list[str] = []
+        for act_key, act_label in actions or []:
+            if act_key and act_label:
+                flat_actions.extend([str(act_key), str(act_label)])
+        nid = iface.Notify(
             APP_NAME,
             dbus.UInt32(0),
             icon,
             title,
             body,
-            dbus.Array([], signature="s"),
+            dbus.Array(flat_actions, signature="s"),
             dbus.Dictionary(hints, signature="sv"),
             dbus.Int32(expire),
         )
+        return int(nid)
+    except Exception:
+        return 0
+
+
+def close_desktop_notification(notif_id: int) -> None:
+    """Fecha uma notificação ativa do desktop pelo ID."""
+    if not notif_id:
+        return
+    try:
+        bus = dbus.SessionBus()
+        obj = bus.get_object(
+            "org.freedesktop.Notifications", "/org/freedesktop/Notifications"
+        )
+        dbus.Interface(obj, "org.freedesktop.Notifications").CloseNotification(
+            dbus.UInt32(int(notif_id))
+        )
     except Exception:
         pass
+
+
+def ask_confirm(parent, title: str, body: str, warning: bool = False) -> bool:
+    """Exibe diálogo de confirmação com botões Sim/Não no idioma selecionado do app."""
+    box = QMessageBox(parent)
+    box.setWindowTitle(title)
+    box.setText(body)
+    box.setIcon(
+        QMessageBox.Icon.Warning if warning else QMessageBox.Icon.Question
+    )
+    btn_yes = box.addButton(tr("btn_yes"), QMessageBox.ButtonRole.YesRole)
+    btn_no = box.addButton(tr("btn_no"), QMessageBox.ButtonRole.NoRole)
+    box.setDefaultButton(btn_no)
+    box.exec()
+    return box.clickedButton() is btn_yes
 
 
 def get_mic_muted() -> bool:
@@ -3898,6 +4063,11 @@ class SettingsDialog(QDialog):
         self.chk_autostart.toggled.connect(self._on_autostart_toggled)
         il.addWidget(self.chk_autostart)
 
+        self.chk_auto_updates = QCheckBox("")
+        self.chk_auto_updates.setStyleSheet("background: transparent;")
+        self.chk_auto_updates.toggled.connect(self._on_auto_updates_toggled)
+        il.addWidget(self.chk_auto_updates)
+
         self._shortcuts_portal_ok = GlobalShortcutsManager.is_portal_available()
         self.chk_shortcuts = QCheckBox("")
         self.chk_shortcuts.setStyleSheet("background: transparent;")
@@ -3984,6 +4154,9 @@ class SettingsDialog(QDialog):
         self.slider_volume.setValue(int(self._settings.get("ringtone_volume", 80)))
         self.chk_kdeconnect.setChecked(self._kdec_enabled)
         self.chk_autostart.setChecked(is_autostart_enabled())
+        self.chk_auto_updates.setChecked(
+            bool(self._settings.get("auto_check_updates", True))
+        )
         self.chk_shortcuts.setChecked(
             bool(self._settings.get("global_shortcuts_enabled", False))
             and self._shortcuts_portal_ok
@@ -4008,6 +4181,7 @@ class SettingsDialog(QDialog):
         self.sec_integrations.setText(tr("settings_sec_integrations"))
         self.chk_kdeconnect.setText(tr("settings_kdec_enable"))
         self.chk_autostart.setText(tr("settings_autostart_enable"))
+        self.chk_auto_updates.setText(tr("settings_auto_updates"))
         self.chk_shortcuts.setText(tr("settings_shortcuts_enable"))
         self.chk_shortcuts.setToolTip(tr("settings_shortcuts_tooltip"))
         self.lbl_shortcuts_hint.setText(
@@ -4067,7 +4241,7 @@ class SettingsDialog(QDialog):
             self,
             tr("settings_audio_dialog"),
             str(Path.home()),
-            "Audio (*.wav *.ogg *.mp3 *.flac *.m4a *.opus);;All Files (*)",
+            tr("settings_audio_filter"),
         )
         if not path:
             return
@@ -4094,6 +4268,12 @@ class SettingsDialog(QDialog):
             return
         set_autostart_enabled(bool(checked))
 
+    def _on_auto_updates_toggled(self, checked: bool) -> None:
+        if self._loading:
+            return
+        self._settings["auto_check_updates"] = bool(checked)
+        self.settings_changed.emit(dict(self._settings))
+
     def _on_shortcuts_toggled(self, checked: bool) -> None:
         if self._loading:
             return
@@ -4105,14 +4285,12 @@ class SettingsDialog(QDialog):
         self.clear_temp_requested.emit()
 
     def _on_reset_cfg_clicked(self) -> None:
-        ans = QMessageBox.question(
+        if ask_confirm(
             self,
             tr("settings_reset_confirm_title"),
             tr("settings_reset_confirm_body"),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if ans == QMessageBox.StandardButton.Yes:
+            warning=False,
+        ):
             self._player.stop()
             self.reset_settings_requested.emit()
 
@@ -4122,14 +4300,12 @@ class SettingsDialog(QDialog):
             body = tr("settings_uninstall_confirm_body", appimage=str(safe_ai))
         else:
             body = tr("settings_uninstall_confirm_body_src")
-        ans = QMessageBox.warning(
+        if ask_confirm(
             self,
             tr("settings_uninstall_confirm_title"),
             body,
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if ans == QMessageBox.StandardButton.Yes:
+            warning=True,
+        ):
             self._player.stop()
             self.uninstall_requested.emit()
 
@@ -4146,6 +4322,7 @@ class DialerWindow(QMainWindow):
     """Janela principal: discador + contatos em memória + recentes do celular em memória."""
 
     update_requested = pyqtSignal()
+    whats_new_requested = pyqtSignal()
     restart_requested = pyqtSignal()
     help_requested = pyqtSignal()
     settings_requested = pyqtSignal()
@@ -4259,6 +4436,12 @@ class DialerWindow(QMainWindow):
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
         )
         ul.addWidget(self.update_label)
+
+        self.btn_whats_new = QPushButton(tr("btn_whats_new"))
+        self.btn_whats_new.setObjectName("linkBtn")
+        self.btn_whats_new.clicked.connect(self.whats_new_requested.emit)
+        self.btn_whats_new.setVisible(False)
+        ul.addWidget(self.btn_whats_new)
 
         self.btn_update = QPushButton(tr("btn_update"))
         self.btn_update.setObjectName("linkBtn")
@@ -4706,6 +4889,7 @@ class DialerWindow(QMainWindow):
         self.btn_settings.setToolTip(tr("btn_settings_tooltip"))
         self.btn_help.setToolTip(tr("btn_help_tooltip"))
         self.lbl_phone_selector.setText(tr("phone_selector_label"))
+        self.btn_whats_new.setText(tr("btn_whats_new"))
         self.btn_update.setText(tr("btn_update"))
         self.btn_restart.setText(tr("btn_restart"))
         self.number_input.setPlaceholderText(tr("placeholder_number"))
@@ -4760,6 +4944,7 @@ class DialerWindow(QMainWindow):
         self.update_label.setStyleSheet(
             "color: #dbeafe; font-size: 12px; font-weight: 600; background: transparent;"
         )
+        self.btn_whats_new.setVisible(True)
         self.btn_update.setText(tr("btn_update"))
         self.btn_update.setEnabled(True)
         self.btn_update.setVisible(True)
@@ -4779,6 +4964,7 @@ class DialerWindow(QMainWindow):
         self.update_label.setStyleSheet(
             "color: #dcfce7; font-size: 12px; font-weight: 600; background: transparent;"
         )
+        self.btn_whats_new.setVisible(False)
         self.btn_update.setVisible(False)
         self.btn_restart.setVisible(True)
         self.update_frame.setVisible(True)
@@ -5057,6 +5243,7 @@ class BTPhoneApp:
             self.shortcuts_mgr.set_enabled(True)
 
         self.dialer.update_requested.connect(self._start_update_download)
+        self.dialer.whats_new_requested.connect(self.show_whats_new_dialog)
         self.dialer.restart_requested.connect(self.restart_app)
         self.dialer.help_requested.connect(self.show_help_dialog)
         self.dialer.settings_requested.connect(self.show_settings_dialog)
@@ -5076,22 +5263,29 @@ class BTPhoneApp:
         self._latest_tag: str = ""
         self._latest_download_url: str = ""
         self._latest_sha256_url: str = ""
+        self._latest_html_url: str = ""
+        self._latest_notes: str = ""
+        self._update_etag: str = ""
         self._notified_tag: str = ""
+        self._dnd_enabled: bool = False
         self._update_checker: UpdateCheckerThread | None = None
         self._update_downloader: UpdateDownloaderThread | None = None
         self._tracked_incoming: dict[str, dict] = {}
         self._ever_active_calls: set[str] = set()
+        self._notif_actions: dict[int, tuple[str, str]] = {}
+        self._incoming_notif_ids: dict[str, int] = {}
+        self._setup_notification_actions()
 
         self._on_gateways_changed(self.backend.gateways)
         self._on_calls_changed(self.backend.calls)
         if self.backend.primary_gateway():
             QTimer.singleShot(800, lambda: self.backend.sync_phonebook(force=True))
 
-        # Verifica atualizações no GitHub 3s após abrir e a cada 6 horas
-        QTimer.singleShot(3000, lambda: self.check_for_updates(manual=False))
+        # Verifica atualizações no GitHub 3s após abrir e a cada 6 horas (se habilitado nas Configurações)
+        QTimer.singleShot(3000, self._auto_check_updates)
         self._update_timer = QTimer(self.app)
         self._update_timer.setInterval(6 * 60 * 60 * 1000)
-        self._update_timer.timeout.connect(lambda: self.check_for_updates(manual=False))
+        self._update_timer.timeout.connect(self._auto_check_updates)
         self._update_timer.start()
 
         if not start_minimized:
@@ -5106,6 +5300,12 @@ class BTPhoneApp:
         self.act_open = QAction(tr("tray_open"), menu)
         self.act_open.triggered.connect(self.show_dialer)
         menu.addAction(self.act_open)
+
+        self.act_dnd = QAction(tr("tray_dnd"), menu)
+        self.act_dnd.setCheckable(True)
+        self.act_dnd.setChecked(False)
+        self.act_dnd.triggered.connect(self.set_dnd_enabled)
+        menu.addAction(self.act_dnd)
 
         self.act_bt = QAction(tr("tray_bt_settings"), menu)
         self.act_bt.triggered.connect(open_bluetooth_settings)
@@ -5170,6 +5370,7 @@ class BTPhoneApp:
         self.act_lang_pt.setChecked(CURRENT_LANG == "pt")
         self.act_lang_es.setChecked(CURRENT_LANG == "es")
         self.act_open.setText(tr("tray_open"))
+        self.act_dnd.setText(tr("tray_dnd"))
         self.act_bt.setText(tr("tray_bt_settings"))
         self.act_refresh.setText(tr("tray_refresh_conn"))
         self.act_reconnect.setText(tr("tray_reconnect"))
@@ -5310,13 +5511,23 @@ class BTPhoneApp:
         self._help_dialog.raise_()
         self._help_dialog.activateWindow()
 
+    def _auto_check_updates(self) -> None:
+        if bool(self.settings.get("auto_check_updates", True)):
+            self.check_for_updates(manual=False)
+
+    def _on_etag_received(self, etag: str) -> None:
+        self._update_etag = etag
+
     def check_for_updates(self, manual: bool = False) -> None:
         if self._update_checker and self._update_checker.isRunning():
             return
-        checker = UpdateCheckerThread(self.app)
+        checker = UpdateCheckerThread(
+            self.app, etag="" if manual else self._update_etag
+        )
+        checker.etag_received.connect(self._on_etag_received)
         checker.update_available.connect(
-            lambda tag, dl_url, sha_url, html_url: self._on_update_available(
-                tag, dl_url, sha_url, manual
+            lambda tag, dl_url, sha_url, html_url, body: self._on_update_available(
+                tag, dl_url, sha_url, html_url, body, manual
             )
         )
         if manual:
@@ -5332,11 +5543,19 @@ class BTPhoneApp:
         checker.start()
 
     def _on_update_available(
-        self, tag: str, download_url: str, sha256_url: str, manual: bool
+        self,
+        tag: str,
+        download_url: str,
+        sha256_url: str,
+        html_url: str,
+        body: str,
+        manual: bool,
     ) -> None:
         self._latest_tag = tag
         self._latest_download_url = download_url
         self._latest_sha256_url = sha256_url
+        self._latest_html_url = html_url
+        self._latest_notes = body
         self.dialer.show_update_available(tag)
         if manual or self._notified_tag != tag:
             self._notified_tag = tag
@@ -5345,6 +5564,41 @@ class BTPhoneApp:
                 tr("notif_update_body", tag=tag),
                 urgency=1,
             )
+
+    def show_whats_new_dialog(self) -> None:
+        if not self._latest_tag:
+            return
+        dlg = QDialog(self.dialer)
+        dlg.setWindowTitle(tr("whats_new_title", app=APP_NAME, tag=self._latest_tag))
+        dlg.setWindowIcon(make_phone_icon())
+        dlg.resize(520, 460)
+        vl = QVBoxLayout(dlg)
+        vl.setContentsMargins(14, 14, 14, 14)
+        vl.setSpacing(10)
+
+        viewer = QPlainTextEdit()
+        viewer.setReadOnly(True)
+        viewer.setPlainText(self._latest_notes or tr("whats_new_empty"))
+        viewer.setStyleSheet(
+            "QPlainTextEdit { background-color: #14171c; color: #eff1f5; "
+            "border: 1px solid #323846; border-radius: 8px; padding: 10px; font-size: 12.5px; }"
+        )
+        vl.addWidget(viewer, 1)
+
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        if self._latest_html_url:
+            btn_gh = QPushButton(tr("whats_new_open_gh"))
+            btn_gh.setObjectName("linkBtn")
+            btn_gh.clicked.connect(lambda: webbrowser.open(self._latest_html_url))
+            row.addWidget(btn_gh)
+        row.addStretch()
+        btn_close = QPushButton(tr("help_btn_close"))
+        btn_close.clicked.connect(dlg.accept)
+        row.addWidget(btn_close)
+        vl.addLayout(row)
+
+        dlg.exec()
 
     def _start_update_download(self) -> None:
         if not self._latest_tag:
@@ -5374,6 +5628,14 @@ class BTPhoneApp:
 
     def restart_app(self) -> None:
         """Encerra a instância atual e abre a versão recém-atualizada."""
+        if self.backend.calls:
+            if not ask_confirm(
+                self.dialer,
+                tr("restart_call_title"),
+                tr("restart_call_body"),
+                warning=False,
+            ):
+                return
         self.ipc_server.close()
         QLocalServer.removeServer(SERVER_NAME)
         appimage_path = os.environ.get("APPIMAGE")
@@ -5406,9 +5668,65 @@ class BTPhoneApp:
             sock.close()
         self.show_dialer()
 
+    def _setup_notification_actions(self) -> None:
+        try:
+            self.backend.bus.add_signal_receiver(
+                self._on_notification_action,
+                dbus_interface="org.freedesktop.Notifications",
+                signal_name="ActionInvoked",
+            )
+            self.backend.bus.add_signal_receiver(
+                self._on_notification_closed,
+                dbus_interface="org.freedesktop.Notifications",
+                signal_name="NotificationClosed",
+            )
+        except Exception:
+            pass
+
+    def _on_notification_action(self, notif_id, action_key) -> None:
+        nid = int(notif_id)
+        entry = self._notif_actions.pop(nid, None)
+        if not entry:
+            return
+        kind, payload = entry
+        key = str(action_key)
+        if kind == "incoming":
+            self._incoming_notif_ids.pop(payload, None)
+            if key == "answer":
+                self.backend.answer(payload)
+            elif key == "reject":
+                self.backend.hangup(payload)
+        elif kind == "missed" and key == "callback" and payload:
+            self.backend.dial(payload)
+
+    def _on_notification_closed(self, notif_id, reason) -> None:
+        nid = int(notif_id)
+        entry = self._notif_actions.pop(nid, None)
+        if entry and entry[0] == "incoming":
+            self._incoming_notif_ids.pop(entry[1], None)
+
+    def _remember_notif_action(self, nid: int, kind: str, payload: str) -> None:
+        if not nid:
+            return
+        if len(self._notif_actions) > 50:
+            oldest = next(iter(self._notif_actions))
+            self._notif_actions.pop(oldest, None)
+        self._notif_actions[nid] = (kind, payload)
+
+    def set_dnd_enabled(self, enabled: bool) -> None:
+        self._dnd_enabled = bool(enabled)
+        self.act_dnd.setChecked(self._dnd_enabled)
+        if self._dnd_enabled:
+            self.ringtone_player.stop()
+        self._on_gateways_changed(self.backend.gateways)
+
     def _on_gateways_changed(self, gateways: dict) -> None:
         self.dialer.update_gateways(gateways)
         primary = self.backend.primary_gateway()
+        if self._dnd_enabled:
+            self.tray.setIcon(make_phone_icon("#475569", "#a855f7"))
+            self.tray.setToolTip(tr("tray_dnd_tooltip", app=APP_NAME))
+            return
         if gateways and primary and primary in gateways:
             active_gw = gateways[primary]
             name = active_gw.get("name") or active_gw.get("address")
@@ -5420,7 +5738,13 @@ class BTPhoneApp:
 
     def _on_calls_changed(self, calls: dict) -> None:
         self.dialer.update_calls(calls)
-        self.popup.update_call(calls)
+        all_incoming = bool(calls) and all(
+            c.get("state") in ("incoming", "waiting") for c in calls.values()
+        )
+        if not (self._dnd_enabled and all_incoming):
+            self.popup.update_call(calls)
+        elif not calls:
+            self.popup.update_call({})
 
         # Rastreia chamadas recebidas e ativas em memória para detectar chamadas perdidas
         for path, info in calls.items():
@@ -5443,30 +5767,43 @@ class BTPhoneApp:
                         or num
                         or tr("unknown_number")
                     )
-                    send_desktop_notification(
+                    nid = send_desktop_notification(
                         tr("notif_missed_title"),
                         tr("notif_missed_body", caller=caller),
                         urgency=1,
                         resident=True,
                         icon="call-missed",
+                        actions=[( "callback", tr("notif_act_callback"))] if num else None,
                     )
+                    if num:
+                        self._remember_notif_action(nid, "missed", num)
                     self.dialer.record_missed_call(caller, num)
         for path in list(self._ever_active_calls):
             if path not in calls:
                 self._ever_active_calls.discard(path)
 
+        # Fecha notificações de chamada recebida assim que a chamada é atendida ou encerrada
+        for c_path in list(self._incoming_notif_ids.keys()):
+            c_info = calls.get(c_path)
+            if not c_info or c_info.get("state") not in ("incoming", "waiting"):
+                nid = self._incoming_notif_ids.pop(c_path, 0)
+                self._notif_actions.pop(nid, None)
+                close_desktop_notification(nid)
+
         has_incoming = any(
             c.get("state") in ("incoming", "waiting") for c in calls.values()
         )
-        if has_incoming:
+        if has_incoming and not self._dnd_enabled:
             if not self.ringtone_player.is_playing():
                 self.ringtone_player.start_loop(self.settings)
         else:
             self.ringtone_player.stop()
-        if calls:
+        if calls and not self._dnd_enabled:
             self.tray.setIcon(make_phone_icon("#22c55e"))
 
     def _on_incoming_call(self, call_path: str, info: dict) -> None:
+        if self._dnd_enabled:
+            return
         number = info.get("number") or ""
         caller = (
             info.get("name")
@@ -5474,11 +5811,18 @@ class BTPhoneApp:
             or number
             or tr("unknown_number")
         )
-        send_desktop_notification(
+        nid = send_desktop_notification(
             tr("notif_incoming_title"),
             tr("notif_incoming_body", caller=caller),
             urgency=2,
+            actions=[
+                ("answer", tr("notif_act_answer")),
+                ("reject", tr("notif_act_reject")),
+            ],
         )
+        if nid:
+            self._incoming_notif_ids[call_path] = nid
+            self._remember_notif_action(nid, "incoming", call_path)
         if not self.ringtone_player.is_playing():
             self.ringtone_player.start_loop(self.settings)
 
