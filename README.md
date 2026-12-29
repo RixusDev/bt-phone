@@ -23,7 +23,7 @@ It connects natively to **PipeWire Telephony** (`org.pipewire.Telephony` / Bluet
 ## Transparency & AI Disclosure
 
 - **Built with AI assistance:** This project (code, packaging script, and documentation) was created with the help of AI to solve a real day-to-day need on Linux and is shared publicly in the hope that it is useful to others.
-- **Easy to audit:** The entire application lives in a single readable Python file ([`bt_phone.py`](bt_phone.py)). There is no obfuscated code and no telemetry. The only network requests it makes are checking GitHub Releases (`api.github.com/repos/RixusDev/bt-phone/releases/latest`) and downloading the update when you approve it.
+- **Single-file source code:** The entire application lives in a single plain Python file ([`bt_phone.py`](bt_phone.py)) with no build step and everything in one place, making it straightforward to read and modify. There is no obfuscated code and no telemetry. The only network requests it makes are checking GitHub Releases (`api.github.com/repos/RixusDev/bt-phone/releases/latest`) and downloading the update when you approve it.
 - **Privacy by design:** Contacts and call history are fetched directly from the connected phone over Bluetooth PBAP, kept **only in RAM**, and automatically cleared when the phone disconnects. Only optional app preferences (ringtone, volume, language, KDE Connect toggle) are saved in `~/.config/bt-phone/settings.json` when changed, and can be wiped in one click from **Settings (`⚙`)**.
 - **Provided "as is":** Released under the [MIT License](LICENSE) with no warranty. Tested primarily on **CachyOS / KDE Plasma (Wayland)** with **PipeWire 1.6** and Android (Samsung). Feedback, bug reports, and pull requests are welcome.
 
